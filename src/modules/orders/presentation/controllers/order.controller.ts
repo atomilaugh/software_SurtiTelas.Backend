@@ -1,0 +1,47 @@
+import { Request, Response } from 'express';
+import { BadRequestError } from '../../../../shared/domain/errors';
+import { created, ok } from '../../../../shared/presentation/http/HttpResponse';
+import { buildPaginationMeta } from '../../../../shared/presentation/http/PaginatedResponse';
+import { parseDto } from '../../../../shared/presentation/http/validate';
+import { orderUseCases } from '../../infrastructure/container/orderContainer';
+import { AssignDomiciliarioSchema, CreateOrderSchema, OrderFiltersSchema, UpdateOrderStatusSchema } from '../validators/order.validators';
+
+export const getOrders = async (req: Request, res: Response) => {
+  const filters = parseDto(OrderFiltersSchema, req.query);
+  const result = await orderUseCases.getOrders.execute(filters);
+  const meta = buildPaginationMeta(result.meta.total, result.meta.page, result.meta.limit);
+  return ok(res, { data: result.data, meta });
+};
+
+export const getOrdersMe = async (req: Request, res: Response) => {
+  const result = await orderUseCases.getOrders.execute({ clienteId: req.user!.id });
+  const meta = buildPaginationMeta(result.meta.total, result.meta.page, result.meta.limit);
+  return ok(res, { data: result.data, meta });
+};
+
+export const getOrderById = async (req: Request, res: Response) => {
+  const order = await orderUseCases.getOrderById.execute(req.params.id);
+  return ok(res, order);
+};
+
+export const createOrder = async (req: Request, res: Response) => {
+  const input = parseDto(CreateOrderSchema, req.body);
+  const asesorId = req.user!.role === 'ASESOR' ? req.user!.id : input.asesorId;
+  if (!asesorId) {
+    throw new BadRequestError('Se requiere asesorId para crear el pedido');
+  }
+  const order = await orderUseCases.createOrder.execute({ ...input, asesorId });
+  return created(res, order, 'Pedido creado');
+};
+
+export const updateOrderStatus = async (req: Request, res: Response) => {
+  const { estado } = parseDto(UpdateOrderStatusSchema, req.body);
+  const order = await orderUseCases.updateOrderStatus.execute(req.params.id, estado);
+  return ok(res, order, 'Estado de pedido actualizado');
+};
+
+export const assignDomiciliario = async (req: Request, res: Response) => {
+  const { domiciliarioId } = parseDto(AssignDomiciliarioSchema, req.body);
+  const order = await orderUseCases.assignDomiciliario.execute(req.params.id, domiciliarioId);
+  return ok(res, order, 'Domiciliario asignado');
+};

@@ -1,0 +1,58 @@
+import { z } from 'zod';
+
+export const CreateWorkshopSchema = z.object({
+  nombre: z.string().min(1, 'El nombre es obligatorio'),
+  encargadoId: z.string().optional(),
+  direccion: z.string().optional(),
+  ciudad: z.string().optional(),
+  estado: z.enum(['ACTIVO', 'INACTIVO']).optional(),
+  capacidad: z.number().int().positive().optional(),
+});
+
+export const UpdateWorkshopSchema = CreateWorkshopSchema.partial();
+
+export const CreateProductionOrderSchema = z.object({
+  pedidoId: z.string().optional(),
+  operarioId: z.string().optional(),
+  tallerId: z.string().optional(),
+  referencia: z.string().min(1, 'La referencia es obligatoria'),
+  cantidad: z.number().int().positive('La cantidad debe ser mayor a cero'),
+  fechaEstimada: z.string().min(1, 'La fecha estimada es obligatoria'),
+  avance: z.number().int().min(0).max(100).optional(),
+  estado: z.enum(['PENDIENTE', 'EN_PROCESO', 'TERMINADO']).optional(),
+  tela: z.string().optional(),
+  colores: z.array(z.string()).min(1, 'Debe tener al menos un color'),
+  curvaTallas: z.record(z.string(), z.number()).optional(),
+  notasTecnicas: z.string().optional(),
+});
+
+export const UpdateProductionOrderSchema = z.object({
+  operarioId: z.string().optional(),
+  tallerId: z.string().optional(),
+  avance: z.number().int().min(0).max(100).optional(),
+  estado: z.enum(['PENDIENTE', 'EN_PROCESO', 'TERMINADO']).optional(),
+  tela: z.string().optional(),
+  colores: z.array(z.string()).optional(),
+  curvaTallas: z.record(z.string(), z.number()).optional(),
+  notasTecnicas: z.string().optional(),
+});
+
+export const ProductionOrderFiltersSchema = z.object({
+  estado: z.enum(['PENDIENTE', 'EN_PROCESO', 'TERMINADO']).optional(),
+  tallerId: z.string().optional(),
+  operarioId: z.string().optional(),
+  pedidoId: z.string().optional(),
+  page: z.coerce.number().int().positive().optional(),
+  limit: z.coerce.number().int().positive().max(100).optional(),
+  sort: z.enum(['fechaInicio', 'avance', 'estado']).optional(),
+  order: z.enum(['asc', 'desc']).optional(),
+});
+
+export const WorkshopFiltersSchema = z.object({
+  search: z.string().optional(),
+  estado: z.enum(['ACTIVO', 'INACTIVO']).optional(),
+  page: z.coerce.number().int().positive().optional(),
+  limit: z.coerce.number().int().positive().max(100).optional(),
+  sort: z.enum(['nombre', 'ciudad', 'capacidad']).optional(),
+  order: z.enum(['asc', 'desc']).optional(),
+});

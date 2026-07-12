@@ -1,0 +1,26 @@
+import { NotFoundError } from '../../../../shared/domain/errors';
+import type { AuthRepository } from '../../domain/repositories/AuthRepository';
+import type { PublicUser } from '../dtos/AuthResult';
+
+export class GetProfile {
+  constructor(private readonly repo: AuthRepository) {}
+
+  async execute(userId: string): Promise<PublicUser> {
+    const user = await this.repo.findById(userId);
+    if (!user) {
+      throw new NotFoundError('Usuario no encontrado');
+    }
+    const { passwordHash, refreshToken, ...safe } = user;
+    void passwordHash;
+    void refreshToken;
+    return safe;
+  }
+}
+
+export class Logout {
+  constructor(private readonly repo: AuthRepository) {}
+
+  async execute(userId: string): Promise<void> {
+    await this.repo.updateRefreshToken(userId, null);
+  }
+}

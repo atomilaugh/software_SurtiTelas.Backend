@@ -1,0 +1,31 @@
+import { prisma } from '../../../../config/database';
+import { PrismaSupplierRepository } from '../repositories/PrismaSupplierRepository';
+import { PrismaRawMaterialRepository } from '../repositories/PrismaRawMaterialRepository';
+import { PrismaInventoryMovementRepository } from '../repositories/PrismaInventoryMovementRepository';
+import {
+  CreateRawMaterial,
+  CreateSupplier,
+  GetRawMaterials,
+  GetMovements,
+  GetStockAlerts,
+  GetSuppliers,
+  RegisterMovement,
+  UpdateRawMaterial,
+  UpdateSupplier,
+} from '../../application/use-cases/StockUseCases';
+
+const supplierRepository = new PrismaSupplierRepository(prisma);
+const rawMaterialRepository = new PrismaRawMaterialRepository(prisma);
+const movementRepository = new PrismaInventoryMovementRepository(prisma);
+
+export const stockUseCases = {
+  createSupplier: new CreateSupplier(supplierRepository),
+  getSuppliers: new GetSuppliers(supplierRepository),
+  updateSupplier: new UpdateSupplier(supplierRepository),
+  createRawMaterial: new CreateRawMaterial(rawMaterialRepository),
+  getRawMaterials: new GetRawMaterials(rawMaterialRepository),
+  updateRawMaterial: new UpdateRawMaterial(rawMaterialRepository),
+  registerMovement: new RegisterMovement(rawMaterialRepository, movementRepository),
+  getMovements: new GetMovements(movementRepository),
+  getStockAlerts: new GetStockAlerts(rawMaterialRepository),
+};

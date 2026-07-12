@@ -1,0 +1,47 @@
+import { Router } from 'express';
+import { asyncHandler } from '../../../../shared/presentation/http/asyncHandler';
+import { authenticate } from '../../../auth/presentation/middlewares/authenticate';
+import { requirePermission, requireRole } from '../../../auth/presentation/middlewares/authorize';
+import * as controller from '../controllers/catalog.controller';
+
+export const catalogRouter = Router();
+
+catalogRouter.get('/products', asyncHandler(controller.listProducts));
+catalogRouter.get('/products/:ref', asyncHandler(controller.getProduct));
+catalogRouter.post(
+  '/products',
+  authenticate,
+  requirePermission('catalog:create'),
+  asyncHandler(controller.createProduct)
+);
+catalogRouter.patch(
+  '/products/:ref',
+  authenticate,
+  requirePermission('catalog:update'),
+  asyncHandler(controller.updateProduct)
+);
+catalogRouter.delete(
+  '/products/:ref',
+  authenticate,
+  requirePermission('catalog:delete'),
+  asyncHandler(controller.deleteProduct)
+);
+catalogRouter.post(
+  '/products/:ref/publish',
+  authenticate,
+  requirePermission('catalog:publish'),
+  asyncHandler(controller.publishProduct)
+);
+catalogRouter.post(
+  '/products/:ref/unpublish',
+  authenticate,
+  requirePermission('catalog:publish'),
+  asyncHandler(controller.unpublishProduct)
+);
+catalogRouter.get('/categories', asyncHandler(controller.listCategories));
+catalogRouter.post(
+  '/categories',
+  authenticate,
+  requireRole('ADMIN'),
+  asyncHandler(controller.createCategory)
+);

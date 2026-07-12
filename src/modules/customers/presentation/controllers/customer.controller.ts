@@ -1,0 +1,41 @@
+import { Request, Response } from 'express';
+import { ok, created } from '../../../../shared/presentation/http/HttpResponse';
+import { buildPaginationMeta } from '../../../../shared/presentation/http/PaginatedResponse';
+import { parseDto } from '../../../../shared/presentation/http/validate';
+import { customerUseCases } from '../../infrastructure/container/customerContainer';
+import {
+  AssignAsesorSchema,
+  CreateCustomerSchema,
+  CustomerFiltersSchema,
+  UpdateCustomerSchema,
+} from '../validators/customer.validators';
+
+export const listCustomers = async (req: Request, res: Response) => {
+  const filters = parseDto(CustomerFiltersSchema, req.query);
+  const result = await customerUseCases.getCustomers.execute(filters);
+  const meta = buildPaginationMeta(result.meta.total, result.meta.page, result.meta.limit);
+  return ok(res, { data: result.data, meta });
+};
+
+export const getCustomer = async (req: Request, res: Response) => {
+  const customer = await customerUseCases.getCustomerById.execute(req.params.id);
+  return ok(res, customer);
+};
+
+export const createCustomer = async (req: Request, res: Response) => {
+  const input = parseDto(CreateCustomerSchema, req.body);
+  const customer = await customerUseCases.createCustomer.execute(input);
+  return created(res, customer, 'Cliente creado');
+};
+
+export const updateCustomer = async (req: Request, res: Response) => {
+  const changes = parseDto(UpdateCustomerSchema, req.body);
+  const customer = await customerUseCases.updateCustomer.execute(req.params.id, changes);
+  return ok(res, customer, 'Cliente actualizado');
+};
+
+export const assignAsesor = async (req: Request, res: Response) => {
+  const { asesorId } = parseDto(AssignAsesorSchema, req.body);
+  const customer = await customerUseCases.assignAsesor.execute(req.params.id, asesorId);
+  return ok(res, customer, 'Asesor asignado');
+};

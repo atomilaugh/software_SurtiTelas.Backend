@@ -1,0 +1,66 @@
+import { z } from 'zod';
+
+export const CreateSupplierSchema = z.object({
+  nombre: z.string().min(1, 'El nombre es obligatorio'),
+  nit: z.string().min(1, 'El NIT es obligatorio'),
+  telefono: z.string().optional(),
+  email: z.string().email().optional().or(z.literal('')),
+  direccion: z.string().optional(),
+  ciudad: z.string().optional(),
+  materiales: z.array(z.string()).optional(),
+  estado: z.enum(['ACTIVO', 'INACTIVO']).optional(),
+  calificacion: z.number().min(0).max(5).optional(),
+});
+
+export const UpdateSupplierSchema = CreateSupplierSchema.partial();
+
+export const CreateRawMaterialSchema = z.object({
+  nombre: z.string().min(1, 'El nombre es obligatorio'),
+  categoria: z.string().optional(),
+  unidadMedida: z.string().min(1, 'La unidad de medida es obligatoria'),
+  stockActual: z.number().int().nonnegative().optional(),
+  stockMinimo: z.number().int().nonnegative().optional(),
+  proveedorId: z.string().optional(),
+  precioUnitario: z.number().nonnegative(),
+});
+
+export const UpdateRawMaterialSchema = CreateRawMaterialSchema.partial();
+
+export const RegisterMovementSchema = z.object({
+  rawMaterialId: z.string().min(1, 'rawMaterialId es obligatorio'),
+  tipo: z.enum(['ENTRADA', 'SALIDA', 'AJUSTE']),
+  cantidad: z.number().int().positive('Cantidad debe ser mayor a cero'),
+  ajuste: z.number().int().optional(),
+  motivo: z.string().min(1, 'El motivo es obligatorio'),
+});
+
+export const MovementFiltersSchema = z.object({
+  tipo: z.enum(['ENTRADA', 'SALIDA', 'AJUSTE']).optional(),
+  rawMaterialId: z.string().optional(),
+  usuarioId: z.string().optional(),
+  desde: z.string().optional(),
+  hasta: z.string().optional(),
+  page: z.coerce.number().int().positive().optional(),
+  limit: z.coerce.number().int().positive().max(100).optional(),
+  sort: z.enum(['fecha', 'cantidad', 'tipo']).optional(),
+  order: z.enum(['asc', 'desc']).optional(),
+});
+
+export const SupplierFiltersSchema = z.object({
+  search: z.string().optional(),
+  estado: z.enum(['ACTIVO', 'INACTIVO']).optional(),
+  page: z.coerce.number().int().positive().optional(),
+  limit: z.coerce.number().int().positive().max(100).optional(),
+  sort: z.enum(['nombre', 'calificacion', 'ciudad']).optional(),
+  order: z.enum(['asc', 'desc']).optional(),
+});
+
+export const RawMaterialFiltersSchema = z.object({
+  search: z.string().optional(),
+  proveedorId: z.string().optional(),
+  necesitaReposicion: z.boolean().optional(),
+  page: z.coerce.number().int().positive().optional(),
+  limit: z.coerce.number().int().positive().max(100).optional(),
+  sort: z.enum(['nombre', 'stockActual', 'precioUnitario']).optional(),
+  order: z.enum(['asc', 'desc']).optional(),
+});

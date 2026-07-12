@@ -1,0 +1,342 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ------------- Enums globales -------------
+enum Role {
+  ADMIN
+  ASESOR
+  DOMICILIARIO
+  CLIENTE
+}
+enum UserStatus {
+  ACTIVO
+  INACTIVO
+}
+enum ProductStatus {
+  ACTIVO
+  INACTIVO
+}
+enum StockStatus {
+  OK
+  BAJO_STOCK
+  AGOTADO
+}
+enum OrderStatus {
+  NUEVO
+  EN_PRODUCCION
+  LISTO
+  DESPACHADO
+  EN_CAMINO
+  ENTREGADO
+  CANCELADO
+}
+enum OrderPriority {
+  ESTANDAR
+  PRIORITARIO
+}
+enum ProductionStatus {
+  PENDIENTE
+  EN_PROCESO
+  TERMINADO
+}
+enum MovementType {
+  ENTRADA
+  SALIDA
+  AJUSTE
+}
+enum SupplierStatus {
+  ACTIVO
+  INACTIVO
+}
+enum WorkshopStatus {
+  ACTIVO
+  INACTIVO
+}
+enum NotificationType {
+  INFO
+  WARNING
+  SUCCESS
+  DANGER
+}
+
+// ------------- Auth / RBAC -------------
+model User {
+  id           String      @id @default(cuid())
+  email        String      @unique
+  passwordHash String      @map("password_hash")
+  nombre       String
+  telefono     String?
+  role         Role
+  estado       UserStatus  @default(ACTIVO)
+  refreshToken String?     @map("refresh_token")
+  customers    Customer[]  @relation("AsesorClientes")
+  orders       Order[]     @relation("AsesorOrders")
+  productions  ProductionOrder[] @relation("OperarioProductions")
+  movements    InventoryMovement[] @relation("UsuarioMovements")
+  notifications Notification[]
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+  deletedAt    DateTime?   @map("deleted_at")
+
+  @@index([role])
+  @@index([deletedAt])
+  @@map("users")
+}
+
+model Permission {
+  id          String         @id @default(cuid())
+  code        String         @unique
+  description String
+  module      String
+  roles       RolePermission[]
+  createdAt   DateTime       @default(now())
+  @@map("permissions")
+}
+
+model RolePermission {
+  role         Role       @map("role")
+  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+  permissionId String
+  @@id([role, permissionId])
+  @@map("role_permissions")
+}
+
+// ------------- Catálogo -------------
+model Category {
+  id        String    @id @default(cuid())
+  nombre    String
+  slug      String    @unique
+  parentId  String?   @map("parent_id")
+  parent    Category? @relation("Subcategorias", fields: [parentId], references: [id], onDelete: SetNull)
+  children  Category[] @relation("Subcategorias")
+  products  Product[]
+  createdAt DateTime  @default(now())
+  @@map("categories")
+}
+
+model Product {
+  id              String        @id @default(cuid())
+  ref             String        @unique
+  codigo          String?
+  nombre          String
+  descripcion     String?
+  descripcionCorta String?      @map("descripcion_corta")
+  categoriaId     String?       @map("categoria_id")
+  categoria       Category?     @relation(fields: [categoriaId], references: [id])
+  subcategoria    String?
+  marca           String?
+  precio          Decimal       @db.Decimal(12, 2)
+  precioAnterior  Decimal?      @map("precio_anterior") @db.Decimal(12, 2)
+  descuento       Int           @default(0)
+  cantidadStock   Int           @map("cantidad_stock") @default(0)
+  stockStatus     StockStatus   @map("stock_status") @default(OK)
+  estado          ProductStatus @default(ACTIVO)
+  publicado       Boolean       @default(false)
+  fechaPublicacion DateTime?    @map("fecha_publicacion")
+  destacado       Boolean       @default(false)
+  oferta          Boolean       @default(false)
+  nuevo           Boolean       @default(false)
+  masVendido      Boolean       @map("mas_vendido") @default(false)
+  tela            String
+  colores         String[]
+  tallas          String[]
+  imagenPrincipal String?       @map("imagen_principal")
+  imagenes        String[]      @default([])
+  orderItems      OrderItem[]
+  movements       InventoryMovement[]
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+  deletedAt       DateTime?     @map("deleted_at")
+
+  @@index([categoriaId, deletedAt])
+  @@index([publicado, estado])
+  @@index([stockStatus])
+  @@index([deletedAt])
+  @@map("products")
+}
+
+// ------------- Clientes -------------
+model Customer {
+  id               String      @id @default(cuid())
+  nombre           String
+  ciudad           String?
+  telefono         String?     @map("telefono")
+  nit              String?
+  asesorId         String?     @map("asesor_id")
+  asesor           User?       @relation("AsesorClientes", fields: [asesorId], references: [id])
+  cupoTotal        Decimal     @map("cupo_total") @default(0) @db.Decimal(12, 2)
+  cupoUsado        Decimal     @map("cupo_usado") @default(0) @db.Decimal(12, 2)
+  deudaVencida     Decimal     @map("deuda_vencida") @default(0) @db.Decimal(12, 2)
+  isTrustedCustomer Boolean    @map("is_trusted_customer") @default(false)
+  estado           UserStatus  @default(ACTIVO)
+  orders           Order[]
+  createdAt        DateTime    @default(now())
+  updatedAt        DateTime    @updatedAt
+  deletedAt        DateTime?   @map("deleted_at")
+
+  @@index([asesorId])
+  @@index([deletedAt])
+  @@map("customers")
+}
+
+// ------------- Pedidos -------------
+model Order {
+  id            String       @id @default(cuid())
+  numero        String       @unique
+  clienteId     String       @map("cliente_id")
+  cliente       Customer     @relation(fields: [clienteId], references: [id])
+  clienteNombre String       @map("cliente_nombre")
+  asesorId      String       @map("asesor_id")
+  asesor        User         @relation("AsesorOrders", fields: [asesorId], references: [id])
+  asesorNombre  String       @map("asesor_nombre")
+  fecha         DateTime     @default(now())
+  total         Decimal      @db.Decimal(12, 2)
+  itemsCount    Int          @map("items_count") @default(0)
+  estado        OrderStatus  @default(NUEVO)
+  prioridad     OrderPriority @default(ESTANDAR)
+  observaciones String?
+  items         OrderItem[]
+  production    ProductionOrder?
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+  deletedAt     DateTime?    @map("deleted_at")
+
+  @@index([clienteId, deletedAt])
+  @@index([asesorId])
+  @@index([estado, fecha])
+  @@index([deletedAt])
+  @@map("orders")
+}
+
+model OrderItem {
+  id        String   @id @default(cuid())
+  orderId   String   @map("order_id")
+  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId String?  @map("product_id")
+  product   Product? @relation(fields: [productId], references: [id])
+  nombre    String
+  precio    Decimal  @db.Decimal(12, 2)
+  cantidad  Int
+  @@index([orderId])
+  @@map("order_items")
+}
+
+// ------------- Stock -------------
+model Supplier {
+  id               String         @id @default(cuid())
+  nombre           String
+  nit              String         @unique
+  telefono         String?
+  email            String?
+  direccion        String?
+  ciudad           String?
+  materiales       String[]       @default([])
+  estado           SupplierStatus @default(ACTIVO)
+  calificacion     Float          @default(0)
+  pedidosRealizados Int           @map("pedidos_realizados") @default(0)
+  ultimoPedido     DateTime?      @map("ultimo_pedido")
+  rawMaterials     RawMaterial[]
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+  deletedAt        DateTime?      @map("deleted_at")
+  @@index([deletedAt])
+  @@map("suppliers")
+}
+
+model RawMaterial {
+  id            String    @id @default(cuid())
+  nombre        String
+  categoria     String?
+  unidadMedida  String    @map("unidad_medida")
+  stockActual   Int       @map("stock_actual") @default(0)
+  stockMinimo   Int       @map("stock_minimo") @default(0)
+  proveedorId   String?   @map("proveedor_id")
+  proveedor     Supplier? @relation(fields: [proveedorId], references: [id])
+  precioUnitario Decimal  @map("precio_unitario") @db.Decimal(12, 2)
+  movements     InventoryMovement[]
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  deletedAt     DateTime? @map("deleted_at")
+  @@index([proveedorId])
+  @@index([stockActual])
+  @@map("raw_materials")
+}
+
+model InventoryMovement {
+  id           String       @id @default(cuid())
+  tipo         MovementType
+  productId    String?      @map("product_id")
+  product      Product?     @relation(fields: [productId], references: [id])
+  rawMaterialId String?     @map("raw_material_id")
+  rawMaterial  RawMaterial? @relation(fields: [rawMaterialId], references: [id])
+  cantidad     Int
+  ajuste       Int?
+  motivo       String
+  usuarioId    String       @map("usuario_id")
+  usuario      User         @relation("UsuarioMovements", fields: [usuarioId], references: [id])
+  fecha        DateTime     @default(now())
+  @@index([productId, fecha])
+  @@index([rawMaterialId, fecha])
+  @@map("inventory_movements")
+}
+
+// ------------- Producción -------------
+model Workshop {
+  id        String         @id @default(cuid())
+  nombre    String
+  encargadoId String?      @map("encargado_id")
+  direccion String?
+  ciudad    String?
+  estado    WorkshopStatus @default(ACTIVO)
+  capacidad Int?
+  productions ProductionOrder[]
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
+  deletedAt DateTime?      @map("deleted_at")
+  @@map("workshops")
+}
+
+model ProductionOrder {
+  id            String          @id @default(cuid())
+  pedidoId      String?         @map("pedido_id") @unique
+  pedido        Order?          @relation(fields: [pedidoId], references: [id])
+  operarioId    String?         @map("operario_id")
+  operario      User?           @relation("OperarioProductions", fields: [operarioId], references: [id])
+  tallerId      String?         @map("taller_id")
+  taller        Workshop?       @relation(fields: [tallerId], references: [id])
+  referencia    String
+  cantidad      Int
+  fechaInicio   DateTime        @map("fecha_inicio") @default(now())
+  fechaEstimada DateTime        @map("fecha_estimada")
+  avance        Int             @default(0)
+  estado        ProductionStatus @default(PENDIENTE)
+  tela          String?
+  colores       String[]
+  curvaTallas   Json?           @map("curva_tallas")
+  notasTecnicas String?         @map("notas_tecnicas")
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+  @@index([pedidoId])
+  @@index([estado])
+  @@map("production_orders")
+}
+
+// ------------- Transversal: Notificaciones -------------
+model Notification {
+  id        String          @id @default(cuid())
+  tipo      NotificationType
+  titulo    String
+  mensaje   String
+  leida     Boolean         @default(false)
+  usuarioId String?         @map("usuario_id")
+  usuario   User?           @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  createdAt DateTime        @default(now())
+  @@index([usuarioId, leida])
+  @@map("notifications")
+}
