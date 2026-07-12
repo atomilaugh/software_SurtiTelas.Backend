@@ -11,9 +11,7 @@ describe('Integration Tests', () => {
 
       expect(response.status).toBe(200);
       expect(response.body.success).toBe(true);
-      expect(response.body.data.status).toBe('healthy');
-      expect(response.body.data.timestamp).toBeDefined();
-      expect(response.body.data.uptime).toBeDefined();
+      expect(response.body.data.status).toBe('ok');
     });
   });
 

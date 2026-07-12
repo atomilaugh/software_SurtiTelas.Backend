@@ -2,7 +2,7 @@ import { Request, Response } from 'express';
 import { ok, created } from '../../../../shared/presentation/http/HttpResponse';
 import { buildPaginationMeta } from '../../../../shared/presentation/http/PaginatedResponse';
 import { parseDto } from '../../../../shared/presentation/http/validate';
-import { cacheMiddleware, clearCache } from '../../../../modules/shared/presentation/middlewares/cache';
+import { clearCache } from '../../../../modules/shared/presentation/middlewares/cache';
 import { catalogUseCases } from '../../infrastructure/container/catalogContainer';
 import {
   CategorySchema,

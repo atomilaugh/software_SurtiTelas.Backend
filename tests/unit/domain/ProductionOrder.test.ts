@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { ProductionOrder, ProductionStatus } from '../../../src/modules/production/domain/entities/ProductionOrder';
+import { ProductionOrder } from '../../../src/modules/production/domain/entities/ProductionOrder';
 
 describe('ProductionOrder', () => {
   it('should create a valid production order', () => {

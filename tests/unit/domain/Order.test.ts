@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { Order, OrderStatus, OrderPriority } from '../../../src/modules/orders/domain/entities/Order';
+import { Order, OrderStatus } from '../../../src/modules/orders/domain/entities/Order';
 
 describe('Order', () => {
   const createOrder = (estado: OrderStatus = 'Nuevo') =>

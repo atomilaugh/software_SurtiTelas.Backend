@@ -1,5 +1,4 @@
 import request from 'supertest';
-import { createApp } from '../../src/config/app';
 import { prisma } from '../../../src/config/database';
 import bcrypt from 'bcryptjs';
 

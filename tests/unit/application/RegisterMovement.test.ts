@@ -5,14 +5,6 @@ import type { InventoryMovementRepository } from '../../../src/modules/stock/dom
 
 describe('RegisterMovement', () => {
   it('should register an entrada movement and update stock', async () => {
-    const material = {
-      id: '1',
-      nombre: 'Algodón',
-      stockActual: 100,
-      stockMinimo: 20,
-      precioUnitario: 5000,
-    };
-
     const rawRepo: jest.Mocked<RawMaterialRepository> = {
       getById: vi.fn().mockResolvedValue({
         id: '1',
@@ -62,14 +54,6 @@ describe('RegisterMovement', () => {
   });
 
   it('should register a salida movement', async () => {
-    const material = {
-      id: '1',
-      nombre: 'Algodón',
-      stockActual: 100,
-      stockMinimo: 20,
-      precioUnitario: 5000,
-    };
-
     const rawRepo: jest.Mocked<RawMaterialRepository> = {
       getById: vi.fn().mockResolvedValue({
         id: '1',

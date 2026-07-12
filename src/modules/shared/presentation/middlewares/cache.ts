@@ -1,9 +1,13 @@
 import { Request, Response, NextFunction } from 'express';
-import { redisClient } from '../../config/redis';
+import { redisClient } from '../../../../config/redis';
 
 export async function cacheMiddleware(ttlMs: number) {
   return async (req: Request, res: Response, next: NextFunction) => {
     try {
+      if (!redisClient.isReady) {
+        return next();
+      }
+
       const key = `cache:${req.method}:${req.originalUrl}`;
       const cached = await redisClient.get(key);
 
@@ -18,7 +22,7 @@ export async function cacheMiddleware(ttlMs: number) {
       };
 
       next();
-    } catch (error) {
+    } catch {
       next();
     }
   };
@@ -26,6 +30,8 @@ export async function cacheMiddleware(ttlMs: number) {
 
 export async function clearCache(pattern?: string) {
   try {
+    if (!redisClient.isReady) return;
+
     if (!pattern) {
       const keys = await redisClient.keys('cache:*');
       if (keys.length) await redisClient.del(keys);

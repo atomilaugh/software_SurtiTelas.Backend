@@ -3,12 +3,15 @@ import { asyncHandler } from '../../../../shared/presentation/http/asyncHandler'
 import { authenticate } from '../../../auth/presentation/middlewares/authenticate';
 import { requirePermission, requireRole } from '../../../auth/presentation/middlewares/authorize';
 import { cacheMiddleware } from '../../../../modules/shared/presentation/middlewares/cache';
+import type { Request, Response, NextFunction } from 'express';
 import * as controller from '../controllers/catalog.controller';
 
 export const catalogRouter = Router();
 
-const cache60s = (req: Request, res: Response, next: NextFunction) =>
-  cacheMiddleware(60_000)(req, res, next);
+const cache60s = async (req: Request, res: Response, next: NextFunction) => {
+  const middleware = await cacheMiddleware(60_000);
+  return middleware(req, res, next);
+};
 
 catalogRouter.get('/products', cache60s, asyncHandler(controller.listProducts));
 catalogRouter.get('/products/:ref', asyncHandler(controller.getProduct));

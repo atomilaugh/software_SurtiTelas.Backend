@@ -1,91 +1,114 @@
 # SurtiTelas Backend
 
-Backend para la plataforma SurtiTelas - sistema de gestión para manufactura y comercialización de prendas de vestir/textiles.
+Backend Node.js + TypeScript + Express + PostgreSQL (Prisma) + Clean Architecture / DDD para la plataforma SurtiTelas.
 
-## Stack
+## Requisitos
 
-- Node.js + TypeScript + Express
-- PostgreSQL + Prisma ORM
-- Clean Architecture / DDD
-- JWT + RBAC + Rate Limiting
-- Event Bus (in-memory)
+- Node.js >= 20
+- npm >= 10
+- PostgreSQL >= 15
+- Redis >= 7 (opcional en desarrollo; requerido en producción)
 
-## Estructura
+## Configuración inicial
+
+```bash
+# 1) Clonar e instalar dependencias
+npm install
+
+# 2) Configurar variables de entorno
+cp .env.example .env
+
+# 3) Generar cliente Prisma
+npm run prisma:generate
+
+# 4) Ejecutar migraciones
+npm run prisma:migrate
+
+# 5) Sembrar datos iniciales
+npm run prisma:seed
+```
+
+## Scripts disponibles
+
+```bash
+# Desarrollo con hot reload
+npm run dev
+
+# Build
+npm run build
+
+# Producción
+npm run start
+
+# Typecheck
+npm run typecheck
+
+# Lint
+npm run lint
+
+# Tests unitarios
+npm run test
+
+# Tests E2E (Playwright)
+npm run test:e2e
+
+# Todos los tests
+npm run test:all
+
+# Prisma Studio
+npm run prisma:studio
+```
+
+## Docker
+
+```bash
+# Levantar API + PostgreSQL + Redis + Prometheus + Grafana
+docker-compose up --build
+
+# API: http://localhost:3000
+# Swagger: http://localhost:3000/api/docs
+# Health: http://localhost:3000/health
+# Prometheus: http://localhost:9090
+# Grafana: http://localhost:3001
+```
+
+### Datos por defecto (seed)
+
+- Admin: `admin@surtitelas.com` / `SurtiTelas2025*`
+- Categorías demo: Camisetas, Blusas, Vestidos, Pantalones, Faldas, Chaquetas, Accesorios
+- Producto ejemplo: REF-001 (Camiseta básica de algodón)
+- Cliente demo: Juan Pérez (NIT 900123456-7)
+
+## Estructura del proyecto
 
 ```
 src/
-├── config/          # env, database, app, swagger
+├── config/                     # env, app, database, redis, swagger
 ├── modules/
-│   ├── auth/        # Autenticación, usuarios, roles, permisos
-│   ├── catalog/     # Productos, categorías
-│   ├── customers/   # Clientes, cupos de crédito
-│   ├── orders/      # Pedidos, checkout
-│   ├── stock/       # Insumos, proveedores, movimientos
-│   ├── production/  # Talleres, órdenes de producción
-│   └── notifications/ # Notificaciones
-└── shared/          # Errores, EventBus, HTTP helpers
+│   ├── auth/                   # usuarios, login, roles, permisos
+│   ├── catalog/                # productos, categorías
+│   ├── customers/              # clientes, cupos de crédito
+│   ├── orders/                 # pedidos, checkout, estados
+│   ├── stock/                  # insumos, proveedores, movimientos
+│   ├── production/             # talleres, órdenes de producción
+│   └── notifications/          # notificaciones
+├── shared/                     # event bus, errores, HTTP helpers
+└── server.ts                   # bootstrap
 ```
 
-## Setup
+## Calidad
 
-```bash
-# Instalar dependencias
-npm install
-
-# Configurar .env
-cp .env.example .env
-
-# Generar cliente Prisma
-npm run prisma:generate
-
-# Ejecutar migración
-npm run prisma:migrate
-
-# Seed inicial
-npm run prisma:seed
-
-# Levantar servidor
-npm run dev
-```
+- `npm run typecheck` — verifica tipos TypeScript
+- `npm run lint` — ESLint sin warnings
+- Tests unitarios con Vitest
+- Tests E2E con Playwright
+- Cache distribuido con Redis
+- Métricas Prometheus en `/metrics`
 
 ## Variables de entorno
 
-Ver `.env.example`.
-
-## Documentación
-
-Una vez corriendo el servidor, la documentación Swagger está disponible en:
-
-```
-http://localhost:3000/api/docs
-```
-
-## Endpoints principales
-
-- `POST /api/v1/auth/login` - Login
-- `GET /api/v1/auth/me` - Perfil usuario
-- `GET /api/v1/catalog/products` - Listar productos
-- `POST /api/v1/orders` - Crear pedido
-- `GET /api/v1/customers` - Listar clientes
-- `POST /api/v1/stock/movements` - Registrar movimiento de inventario
-- `POST /api/v1/production/orders` - Crear orden de producción
-- `GET /api/v1/notifications` - Listar notificaciones
-
-## Scripts
-
-| Script | Descripción |
-|--------|-------------|
-| `npm run dev` | Servidor en desarrollo con watch |
-| `npm run build` | Compilar TypeScript |
-| `npm run start` | Ejecutar compilado |
-| `npm run typecheck` | Verificar tipos |
-| `npm run lint` | Linter |
-| `npm run format` | Formatear código |
-| `npm run prisma:generate` | Generar cliente Prisma |
-| `npm run prisma:migrate` | Ejecutar migraciones |
-| `npm run prisma:seed` | Seed inicial |
-| `npm run prisma:studio` | Prisma Studio |
+Ver `.env.example` para la lista completa de variables requeridas.
 
 ## Licencia
 
-Privado - SurtiTelas
+Privado — SurtiTelas

@@ -12,7 +12,6 @@ import { orderRouter } from '../modules/orders/presentation/routes/order.routes'
 import { stockRouter } from '../modules/stock/presentation/routes/stock.routes';
 import { productionRouter } from '../modules/production/presentation/routes/production.routes';
 import { notificationRouter } from '../modules/notifications/presentation/routes/notification.routes';
-import { healthRouter } from '../modules/health/presentation/routes/health.routes';
 import { userRateLimiter } from '../modules/shared/presentation/middlewares/userRateLimiter';
 import { metricsMiddleware, metricsEndpoint } from '../modules/shared/presentation/middlewares/metrics';
 import { setupSwagger } from './swagger';

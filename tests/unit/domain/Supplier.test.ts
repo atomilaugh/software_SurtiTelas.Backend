@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { Supplier, SupplierStatus } from '../../../src/modules/stock/domain/entities/Supplier';
+import { Supplier } from '../../../src/modules/stock/domain/entities/Supplier';
 
 describe('Supplier', () => {
   it('should create a valid supplier', () => {

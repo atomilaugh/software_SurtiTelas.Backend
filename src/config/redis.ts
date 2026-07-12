@@ -1,6 +1,6 @@
 import { createClient, RedisClientType } from 'redis';
 
-export const redisClient: RedisClientType<string, string> = createClient({
+export const redisClient: RedisClientType = createClient({
   url: process.env.REDIS_URL || 'redis://localhost:6379',
 });
 
