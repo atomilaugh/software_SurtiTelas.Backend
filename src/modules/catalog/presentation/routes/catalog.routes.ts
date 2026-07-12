@@ -7,7 +7,10 @@ import * as controller from '../controllers/catalog.controller';
 
 export const catalogRouter = Router();
 
-catalogRouter.get('/products', cacheMiddleware(60_000), asyncHandler(controller.listProducts));
+const cache60s = (req: Request, res: Response, next: NextFunction) =>
+  cacheMiddleware(60_000)(req, res, next);
+
+catalogRouter.get('/products', cache60s, asyncHandler(controller.listProducts));
 catalogRouter.get('/products/:ref', asyncHandler(controller.getProduct));
 catalogRouter.post(
   '/products',
@@ -39,7 +42,7 @@ catalogRouter.post(
   requirePermission('catalog:publish'),
   asyncHandler(controller.unpublishProduct)
 );
-catalogRouter.get('/categories', cacheMiddleware(60_000), asyncHandler(controller.listCategories));
+catalogRouter.get('/categories', cache60s, asyncHandler(controller.listCategories));
 catalogRouter.post(
   '/categories',
   authenticate,

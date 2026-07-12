@@ -1,35 +1,39 @@
 import { Request, Response, NextFunction } from 'express';
+import { redisClient } from '../../config/redis';
 
-type CacheEntry = { data: unknown; expiresAt: number };
-const cache = new Map<string, CacheEntry>();
+export async function cacheMiddleware(ttlMs: number) {
+  return async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const key = `cache:${req.method}:${req.originalUrl}`;
+      const cached = await redisClient.get(key);
 
-export function cacheMiddleware(ttlMs: number) {
-  return (req: Request, res: Response, next: NextFunction) => {
-    const key = `${req.method}:${req.originalUrl}`;
-    const entry = cache.get(key);
+      if (cached) {
+        return res.status(200).json(JSON.parse(cached));
+      }
 
-    if (entry && Date.now() < entry.expiresAt) {
-      return res.status(200).json(entry.data);
+      const originalJson = res.json.bind(res);
+      res.json = (body: unknown) => {
+        redisClient.setEx(key, Math.floor(ttlMs / 1000), JSON.stringify(body)).catch(() => {});
+        return originalJson(body);
+      };
+
+      next();
+    } catch (error) {
+      next();
     }
-
-    const originalJson = res.json.bind(res);
-    res.json = (body: unknown) => {
-      cache.set(key, { data: body, expiresAt: Date.now() + ttlMs });
-      return originalJson(body);
-    };
-
-    next();
   };
 }
 
-export function clearCache(pattern?: string) {
-  if (!pattern) {
-    cache.clear();
-    return;
-  }
-  for (const key of cache.keys()) {
-    if (key.includes(pattern)) {
-      cache.delete(key);
+export async function clearCache(pattern?: string) {
+  try {
+    if (!pattern) {
+      const keys = await redisClient.keys('cache:*');
+      if (keys.length) await redisClient.del(keys);
+      return;
     }
+    const keys = await redisClient.keys(`cache:*${pattern}*`);
+    if (keys.length) await redisClient.del(keys);
+  } catch (error) {
+    console.error('Error clearing cache:', error);
   }
 }

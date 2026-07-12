@@ -14,6 +14,7 @@ import { productionRouter } from '../modules/production/presentation/routes/prod
 import { notificationRouter } from '../modules/notifications/presentation/routes/notification.routes';
 import { healthRouter } from '../modules/health/presentation/routes/health.routes';
 import { userRateLimiter } from '../modules/shared/presentation/middlewares/userRateLimiter';
+import { metricsMiddleware, metricsEndpoint } from '../modules/shared/presentation/middlewares/metrics';
 import { setupSwagger } from './swagger';
 
 export function createApp(): Express {
@@ -23,6 +24,8 @@ export function createApp(): Express {
   app.use(cors({ origin: env.CORS_ORIGIN.split(',').map((o) => o.trim()), credentials: true }));
   app.use(morgan(env.NODE_ENV === 'test' ? 'tiny' : 'combined'));
   app.use(express.json({ limit: '2mb' }));
+
+  app.use(metricsMiddleware);
 
   app.use(
     rateLimit({
@@ -36,8 +39,10 @@ export function createApp(): Express {
 
   app.use(userRateLimiter);
 
+  app.get('/health', (_req, res) => res.json({ success: true, data: { status: 'ok' } }));
+  app.get('/metrics', metricsEndpoint);
+
   app.use('/api/v1/notifications', notificationRouter);
-  app.use('/health', healthRouter);
 
   app.use('/api/v1/auth', authRouter);
   app.use('/api/v1/catalog', catalogRouter);
