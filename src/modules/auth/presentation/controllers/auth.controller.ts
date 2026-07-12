@@ -37,7 +37,13 @@ export const me = async (req: Request, res: Response) => {
 export const listUsers = async (req: Request, res: Response) => {
   const filters = parseDto(UserFiltersSchema, req.query);
   const result = await authUseCases.listUsers.execute(filters);
-  const meta = buildPaginationMeta(result.meta.total, result.meta.page, result.meta.limit);
+  const meta = buildPaginationMeta(
+    result.meta.total,
+    result.meta.page,
+    result.meta.limit,
+    req.originalUrl,
+    { search: filters.search, role: filters.role, estado: filters.estado, sort: filters.sort, order: filters.order }
+  );
   return ok(res, { data: result.data, meta });
 };
 

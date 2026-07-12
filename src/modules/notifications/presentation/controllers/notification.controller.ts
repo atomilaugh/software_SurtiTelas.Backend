@@ -8,7 +8,13 @@ import { NotificationFiltersSchema } from '../validators/notification.validators
 export const getNotifications = async (req: Request, res: Response) => {
   const filters = parseDto(NotificationFiltersSchema, req.query);
   const result = await notificationUseCases.getNotifications.execute({ ...filters, usuarioId: req.user!.id });
-  const meta = buildPaginationMeta(result.meta.total, result.meta.page, result.meta.limit);
+  const meta = buildPaginationMeta(
+    result.meta.total,
+    result.meta.page,
+    result.meta.limit,
+    req.originalUrl,
+    { leida: String(filters.leida), sort: filters.sort, order: filters.order }
+  );
   return ok(res, { data: result.data, meta });
 };
 

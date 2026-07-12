@@ -13,6 +13,7 @@ import { stockRouter } from '../modules/stock/presentation/routes/stock.routes';
 import { productionRouter } from '../modules/production/presentation/routes/production.routes';
 import { notificationRouter } from '../modules/notifications/presentation/routes/notification.routes';
 import { healthRouter } from '../modules/health/presentation/routes/health.routes';
+import { userRateLimiter } from '../modules/shared/presentation/middlewares/userRateLimiter';
 import { setupSwagger } from './swagger';
 
 export function createApp(): Express {
@@ -32,6 +33,8 @@ export function createApp(): Express {
       message: { success: false, error: 'too_many_requests', message: 'Demasiadas solicitudes' },
     })
   );
+
+  app.use(userRateLimiter);
 
   app.use('/api/v1/notifications', notificationRouter);
   app.use('/health', healthRouter);

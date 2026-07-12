@@ -14,7 +14,13 @@ import {
 export const listWorkshops = async (req: Request, res: Response) => {
   const filters = parseDto(WorkshopFiltersSchema, req.query);
   const result = await productionUseCases.getWorkshops.execute(filters);
-  const meta = buildPaginationMeta(result.meta.total, result.meta.page, result.meta.limit);
+  const meta = buildPaginationMeta(
+    result.meta.total,
+    result.meta.page,
+    result.meta.limit,
+    req.originalUrl,
+    { search: filters.search, estado: filters.estado, sort: filters.sort, order: filters.order }
+  );
   return ok(res, { data: result.data, meta });
 };
 
@@ -33,7 +39,13 @@ export const updateWorkshop = async (req: Request, res: Response) => {
 export const listProductionOrders = async (req: Request, res: Response) => {
   const filters = parseDto(ProductionOrderFiltersSchema, req.query);
   const result = await productionUseCases.getProductionOrders.execute(filters);
-  const meta = buildPaginationMeta(result.meta.total, result.meta.page, result.meta.limit);
+  const meta = buildPaginationMeta(
+    result.meta.total,
+    result.meta.page,
+    result.meta.limit,
+    req.originalUrl,
+    { estado: filters.estado, tallerId: filters.tallerId, operarioId: filters.operarioId, pedidoId: filters.pedidoId, sort: filters.sort, order: filters.order }
+  );
   return ok(res, { data: result.data, meta });
 };
 

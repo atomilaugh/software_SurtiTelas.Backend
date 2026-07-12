@@ -13,7 +13,13 @@ import {
 export const listCustomers = async (req: Request, res: Response) => {
   const filters = parseDto(CustomerFiltersSchema, req.query);
   const result = await customerUseCases.getCustomers.execute(filters);
-  const meta = buildPaginationMeta(result.meta.total, result.meta.page, result.meta.limit);
+  const meta = buildPaginationMeta(
+    result.meta.total,
+    result.meta.page,
+    result.meta.limit,
+    req.originalUrl,
+    { search: filters.search, asesorId: filters.asesorId, estado: filters.estado, sort: filters.sort, order: filters.order }
+  );
   return ok(res, { data: result.data, meta });
 };
 

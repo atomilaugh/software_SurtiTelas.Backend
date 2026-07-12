@@ -17,7 +17,13 @@ import {
 export const listSuppliers = async (req: Request, res: Response) => {
   const filters = parseDto(SupplierFiltersSchema, req.query);
   const result = await stockUseCases.getSuppliers.execute(filters);
-  const meta = buildPaginationMeta(result.meta.total, result.meta.page, result.meta.limit);
+  const meta = buildPaginationMeta(
+    result.meta.total,
+    result.meta.page,
+    result.meta.limit,
+    req.originalUrl,
+    { search: filters.search, estado: filters.estado, sort: filters.sort, order: filters.order }
+  );
   return ok(res, { data: result.data, meta });
 };
 
@@ -36,7 +42,13 @@ export const updateSupplier = async (req: Request, res: Response) => {
 export const listRawMaterials = async (req: Request, res: Response) => {
   const filters = parseDto(RawMaterialFiltersSchema, req.query);
   const result = await stockUseCases.getRawMaterials.execute(filters);
-  const meta = buildPaginationMeta(result.meta.total, result.meta.page, result.meta.limit);
+  const meta = buildPaginationMeta(
+    result.meta.total,
+    result.meta.page,
+    result.meta.limit,
+    req.originalUrl,
+    { search: filters.search, proveedorId: filters.proveedorId, necesitaReposicion: String(filters.necesitaReposicion), sort: filters.sort, order: filters.order }
+  );
   return ok(res, { data: result.data, meta });
 };
 
@@ -62,7 +74,13 @@ export const registerMovement = async (req: Request, res: Response) => {
 export const listMovements = async (req: Request, res: Response) => {
   const filters = parseDto(MovementFiltersSchema, req.query);
   const result = await stockUseCases.getMovements.execute(filters);
-  const meta = buildPaginationMeta(result.meta.total, result.meta.page, result.meta.limit);
+  const meta = buildPaginationMeta(
+    result.meta.total,
+    result.meta.page,
+    result.meta.limit,
+    req.originalUrl,
+    { tipo: filters.tipo, rawMaterialId: filters.rawMaterialId, usuarioId: filters.usuarioId, desde: filters.desde, hasta: filters.hasta, sort: filters.sort, order: filters.order }
+  );
   return ok(res, { data: result.data, meta });
 };
 

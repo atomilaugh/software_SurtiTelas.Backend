@@ -2,11 +2,12 @@ import { Router } from 'express';
 import { asyncHandler } from '../../../../shared/presentation/http/asyncHandler';
 import { authenticate } from '../../../auth/presentation/middlewares/authenticate';
 import { requirePermission, requireRole } from '../../../auth/presentation/middlewares/authorize';
+import { cacheMiddleware } from '../../../../modules/shared/presentation/middlewares/cache';
 import * as controller from '../controllers/catalog.controller';
 
 export const catalogRouter = Router();
 
-catalogRouter.get('/products', asyncHandler(controller.listProducts));
+catalogRouter.get('/products', cacheMiddleware(60_000), asyncHandler(controller.listProducts));
 catalogRouter.get('/products/:ref', asyncHandler(controller.getProduct));
 catalogRouter.post(
   '/products',
@@ -38,7 +39,7 @@ catalogRouter.post(
   requirePermission('catalog:publish'),
   asyncHandler(controller.unpublishProduct)
 );
-catalogRouter.get('/categories', asyncHandler(controller.listCategories));
+catalogRouter.get('/categories', cacheMiddleware(60_000), asyncHandler(controller.listCategories));
 catalogRouter.post(
   '/categories',
   authenticate,

@@ -1,0 +1,30 @@
+version: '3.8'
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: always
+    environment:
+      POSTGRES_USER: surtitelas
+      POSTGRES_PASSWORD: surtitelas123
+      POSTGRES_DB: surtitelas
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  api:
+    build: .
+    restart: always
+    ports:
+      - "3000:3000"
+    environment:
+      DATABASE_URL: postgresql://surtitelas:surtitelas123@db:5432/surtitelas
+      NODE_ENV: production
+      PORT: 3000
+    depends_on:
+      - db
+    command: sh -c "npx prisma migrate deploy && node dist/server.js"
+
+volumes:
+  postgres_data:

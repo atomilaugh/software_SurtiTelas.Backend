@@ -9,13 +9,25 @@ import { AssignDomiciliarioSchema, CreateOrderSchema, OrderFiltersSchema, Update
 export const getOrders = async (req: Request, res: Response) => {
   const filters = parseDto(OrderFiltersSchema, req.query);
   const result = await orderUseCases.getOrders.execute(filters);
-  const meta = buildPaginationMeta(result.meta.total, result.meta.page, result.meta.limit);
+  const meta = buildPaginationMeta(
+    result.meta.total,
+    result.meta.page,
+    result.meta.limit,
+    req.originalUrl,
+    { estado: filters.estado, clienteId: filters.clienteId, asesorId: filters.asesorId, desde: filters.desde, hasta: filters.hasta, sort: filters.sort, order: filters.order }
+  );
   return ok(res, { data: result.data, meta });
 };
 
 export const getOrdersMe = async (req: Request, res: Response) => {
-  const result = await orderUseCases.getOrders.execute({ clienteId: req.user!.id });
-  const meta = buildPaginationMeta(result.meta.total, result.meta.page, result.meta.limit);
+  const filters = { clienteId: req.user!.id };
+  const result = await orderUseCases.getOrders.execute(filters);
+  const meta = buildPaginationMeta(
+    result.meta.total,
+    result.meta.page,
+    result.meta.limit,
+    req.originalUrl
+  );
   return ok(res, { data: result.data, meta });
 };
 
