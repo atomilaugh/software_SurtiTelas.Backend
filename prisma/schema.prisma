@@ -281,8 +281,10 @@ model InventoryMovement {
   usuarioId    String       @map("usuario_id")
   usuario      User         @relation("UsuarioMovements", fields: [usuarioId], references: [id])
   fecha        DateTime     @default(now())
+  deletedAt    DateTime?    @map("deleted_at")
   @@index([productId, fecha])
   @@index([rawMaterialId, fecha])
+  @@index([deletedAt])
   @@map("inventory_movements")
 }
 
@@ -322,8 +324,10 @@ model ProductionOrder {
   notasTecnicas String?         @map("notas_tecnicas")
   createdAt     DateTime        @default(now())
   updatedAt     DateTime        @updatedAt
+  deletedAt     DateTime?       @map("deleted_at")
   @@index([pedidoId])
   @@index([estado])
+  @@index([deletedAt])
   @@map("production_orders")
 }
 
@@ -337,6 +341,8 @@ model Notification {
   usuarioId String?         @map("usuario_id")
   usuario   User?           @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
   createdAt DateTime        @default(now())
+  deletedAt DateTime?       @map("deleted_at")
   @@index([usuarioId, leida])
+  @@index([deletedAt])
   @@map("notifications")
 }

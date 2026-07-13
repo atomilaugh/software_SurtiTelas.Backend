@@ -45,4 +45,5 @@ export interface AuthRepository {
   findRolePermissions(role: Role): Promise<RolePermissionData[]>;
   assignPermissionToRole(role: Role, permissionId: string): Promise<void>;
   removePermissionFromRole(role: Role, permissionId: string): Promise<void>;
+  delete(id: string): Promise<void>;
 }

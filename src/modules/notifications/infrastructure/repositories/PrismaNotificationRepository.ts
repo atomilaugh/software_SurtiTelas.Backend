@@ -1,6 +1,6 @@
 import { Prisma, PrismaClient } from '@prisma/client';
 import { NotFoundError } from '../../../../shared/domain/errors';
-import { Notification } from '../../domain/entities/Notification';
+import { Notification, NotificationType } from '../../domain/entities/Notification';
 import type { NotificationFilters, NotificationRepository } from '../../domain/repositories/NotificationRepository';
 import { toNotificationData } from '../mappers/NotificationMapper';
 
@@ -8,7 +8,7 @@ export class PrismaNotificationRepository implements NotificationRepository {
   constructor(private readonly prisma: PrismaClient) {}
 
   async list(filters: NotificationFilters = {}): Promise<{ data: Notification[]; meta: { total: number; page: number; limit: number } }> {
-    const where: Prisma.NotificationWhereInput = {};
+    const where: Prisma.NotificationWhereInput = { deletedAt: null };
     if (filters.usuarioId) where.usuarioId = filters.usuarioId;
     if (filters.leida !== undefined) where.leida = filters.leida;
 
@@ -36,11 +36,11 @@ export class PrismaNotificationRepository implements NotificationRepository {
   }
 
   async getById(id: string): Promise<Notification | null> {
-    const row = await this.prisma.notification.findFirst({ where: { id } });
+    const row = await this.prisma.notification.findFirst({ where: { id, deletedAt: null } });
     return row ? new Notification(toNotificationData(row)) : null;
   }
 
-  async create(input: { tipo: 'INFO' | 'WARNING' | 'SUCCESS' | 'DANGER'; titulo: string; mensaje: string; usuarioId?: string }): Promise<Notification> {
+  async create(input: { tipo: NotificationType; titulo: string; mensaje: string; usuarioId?: string }): Promise<Notification> {
     const row = await this.prisma.notification.create({
       data: {
         tipo: input.tipo,
@@ -61,5 +61,11 @@ export class PrismaNotificationRepository implements NotificationRepository {
       data: { leida: true },
     });
     return new Notification(toNotificationData(row));
+  }
+
+  async delete(id: string): Promise<void> {
+    const existing = await this.getById(id);
+    if (!existing) throw new NotFoundError('Notificación no encontrada');
+    await this.prisma.notification.update({ where: { id }, data: { deletedAt: new Date() } });
   }
 }

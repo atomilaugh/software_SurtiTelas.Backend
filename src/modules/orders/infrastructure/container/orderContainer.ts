@@ -17,7 +17,7 @@ const customerRepository = new PrismaCustomerRepository(prisma);
 const productRepository = new PrismaProductRepository(prisma);
 
 export const orderUseCases = {
-  createOrder: new CreateOrder(orderRepository, customerRepository, productRepository, eventBus),
+  createOrder: new CreateOrder(orderRepository, customerRepository, productRepository, eventBus, prisma),
   getOrders: new GetOrders(orderRepository),
   getOrderById: new GetOrderById(orderRepository),
   updateOrderStatus: new UpdateOrderStatus(orderRepository, eventBus),

@@ -14,4 +14,5 @@ export interface NotificationRepository {
   getById(id: string): Promise<Notification | null>;
   create(input: { tipo: NotificationType; titulo: string; mensaje: string; usuarioId?: string }): Promise<Notification>;
   markAsRead(id: string): Promise<Notification>;
+  delete(id: string): Promise<void>;
 }

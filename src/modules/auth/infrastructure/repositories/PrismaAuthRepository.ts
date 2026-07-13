@@ -1,4 +1,5 @@
 import { Prisma, PrismaClient, Role } from '@prisma/client';
+import { NotFoundError } from '../../../../shared/domain/errors';
 import type { AuthRepository, CreateUserInput, PermissionData, RolePermissionData } from '../../domain/repositories/AuthRepository';
 import type { UserRecord } from '../../domain/entities/User';
 
@@ -157,5 +158,11 @@ export class PrismaAuthRepository implements AuthRepository {
     await this.prisma.rolePermission.delete({
       where: { role_permissionId: { role, permissionId } },
     });
+  }
+
+  async delete(id: string): Promise<void> {
+    const existing = await this.findById(id);
+    if (!existing) throw new NotFoundError('Usuario no encontrado');
+    await this.prisma.user.update({ where: { id }, data: { deletedAt: new Date() } });
   }
 }

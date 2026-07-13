@@ -18,7 +18,7 @@ export class PrismaProductionOrderRepository implements ProductionOrderRepositor
   constructor(private readonly prisma: PrismaClient) {}
 
   async list(filters: ProductionOrderFilters = {}): Promise<{ data: ProductionOrder[]; meta: { total: number; page: number; limit: number } }> {
-    const where: Prisma.ProductionOrderWhereInput = {};
+    const where: Prisma.ProductionOrderWhereInput = { deletedAt: null };
     if (filters.estado) where.estado = productionStatusToDb(filters.estado);
     if (filters.tallerId) where.tallerId = filters.tallerId;
     if (filters.operarioId) where.operarioId = filters.operarioId;
@@ -49,7 +49,7 @@ export class PrismaProductionOrderRepository implements ProductionOrderRepositor
   }
 
   async getById(id: string): Promise<ProductionOrder | null> {
-    const row = await this.prisma.productionOrder.findFirst({ where: { id }, include });
+    const row = await this.prisma.productionOrder.findFirst({ where: { id, deletedAt: null }, include });
     return row ? new ProductionOrder(toProductionOrderData(row)) : null;
   }
 
@@ -143,5 +143,11 @@ export class PrismaProductionOrderRepository implements ProductionOrderRepositor
       include,
     });
     return new ProductionOrder(toProductionOrderData(row));
+  }
+
+  async delete(id: string): Promise<void> {
+    const existing = await this.getById(id);
+    if (!existing) throw new NotFoundError('Orden de producción no encontrada');
+    await this.prisma.productionOrder.update({ where: { id }, data: { deletedAt: new Date() } });
   }
 }

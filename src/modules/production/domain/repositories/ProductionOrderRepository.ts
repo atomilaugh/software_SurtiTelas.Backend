@@ -46,4 +46,5 @@ export interface ProductionOrderRepository {
   assignToWorkshop(id: string, tallerId: string): Promise<ProductionOrder>;
   updateProgress(id: string, avance: number): Promise<ProductionOrder>;
   complete(id: string): Promise<ProductionOrder>;
+  delete(id: string): Promise<void>;
 }

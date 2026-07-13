@@ -2,8 +2,9 @@ import { NotFoundError } from '../../../../shared/domain/errors';
 import type { CustomerRepository } from '../../../customers/domain/repositories/CustomerRepository';
 import type { ProductRepository } from '../../../catalog/domain/repositories/ProductRepository';
 import type { OrderFilters, OrderRepository, CreateOrderInput } from '../../domain/repositories/OrderRepository';
-import type { OrderStatus } from '../../domain/entities/Order';
+import type { Order, OrderStatus } from '../../domain/entities/Order';
 import type { EventBus } from '../../../../shared/application/events';
+import { PrismaClient } from '@prisma/client';
 import {
   OrderCreatedEvent,
   OrderStatusUpdatedEvent,
@@ -18,6 +19,7 @@ export class CreateOrder {
     private readonly customerRepo: CustomerRepository,
     private readonly productRepo: ProductRepository,
     private readonly eventBus?: EventBus,
+    private readonly prisma?: PrismaClient,
   ) {}
 
   async execute(input: CreateOrderInput) {
@@ -29,44 +31,72 @@ export class CreateOrder {
       throw new Error('El cliente no tiene cupo disponible para este pedido');
     }
 
-    const order = await this.repo.create(input);
-
-    await this.customerRepo.updateCupo(customer.id!, customer.cupoUsado + total);
-
     const stockItems: { productId: string; productRef: string; cantidad: number }[] = [];
+    const productUpdates: { ref: string; cantidadStock: number }[] = [];
+
     for (const item of input.itemsList) {
       if (item.productId) {
         const product = await this.productRepo.getById(item.productId);
         if (product) {
           const newStock = Math.max(0, product.cantidadStock - item.cantidad);
-          await this.productRepo.update(product.ref!, { cantidadStock: newStock });
+          productUpdates.push({ ref: product.ref!, cantidadStock: newStock });
           stockItems.push({ productId: item.productId, productRef: product.ref!, cantidad: item.cantidad });
         }
       }
     }
 
-    if (this.eventBus) {
-      this.eventBus.publish(
-        new StockReservedEvent({
-          orderId: order.id,
-          items: stockItems,
-        })
-      );
-      this.eventBus.publish(
-        new OrderCreatedEvent({
-          orderId: order.id,
-          orderNumero: order.numero || order.id,
-          clienteId: input.clienteId,
-          clienteNombre: order.cliente,
-          asesorId: input.asesorId,
-          asesorNombre: order.asesor,
-          total,
-          itemsCount: order.items,
-        })
-      );
+    if (!this.prisma) {
+      const order = await this.repo.create(input);
+      await this.customerRepo.updateCupo(customer.id!, customer.cupoUsado + total);
+      for (const update of productUpdates) {
+        await this.productRepo.update(update.ref, { cantidadStock: update.cantidadStock });
+      }
+      this.emitEvents(order, total, stockItems);
+      return order;
     }
 
-    return order;
+    const result = await this.prisma.$transaction(async (tx) => {
+      const order = await this.repo.create(input);
+      await tx.customer.update({
+        where: { id: customer.id! },
+        data: { cupoUsado: { increment: total } },
+        include: { asesor: true },
+      });
+
+      for (const update of productUpdates) {
+        await tx.product.update({
+          where: { ref: update.ref },
+          data: { cantidadStock: update.cantidadStock },
+        });
+      }
+
+      return order;
+    });
+
+    this.emitEvents(result, total, stockItems);
+    return result;
+  }
+
+  private emitEvents(order: Order, total: number, stockItems: { productId: string; productRef: string; cantidad: number }[]) {
+    if (!this.eventBus) return;
+    this.eventBus.publish(
+      new StockReservedEvent({
+        orderId: order.id,
+        items: stockItems,
+      })
+    );
+    this.eventBus.publish(
+      new OrderCreatedEvent({
+        orderId: order.id,
+        orderNumero: order.numero || order.id,
+        clienteId: order.cliente,
+        clienteNombre: order.cliente,
+        asesorId: order.asesor,
+        asesorNombre: order.asesor,
+        total,
+        itemsCount: order.items,
+      })
+    );
   }
 }
 

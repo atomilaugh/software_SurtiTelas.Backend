@@ -1,4 +1,5 @@
 import { Prisma, PrismaClient } from '@prisma/client';
+import { NotFoundError } from '../../../../shared/domain/errors';
 import { InventoryMovement } from '../../domain/entities/InventoryMovement';
 import type {
   CreateMovementInput,
@@ -11,7 +12,7 @@ export class PrismaInventoryMovementRepository implements InventoryMovementRepos
   constructor(private readonly prisma: PrismaClient) {}
 
   async list(filters: MovementFilters = {}): Promise<{ data: InventoryMovement[]; meta: { total: number; page: number; limit: number } }> {
-    const where: Prisma.InventoryMovementWhereInput = {};
+    const where: Prisma.InventoryMovementWhereInput = { deletedAt: null };
     if (filters.tipo) where.tipo = filters.tipo;
     if (filters.productId) where.productId = filters.productId;
     if (filters.rawMaterialId) where.rawMaterialId = filters.rawMaterialId;
@@ -45,6 +46,11 @@ export class PrismaInventoryMovementRepository implements InventoryMovementRepos
     };
   }
 
+  async getById(id: string): Promise<InventoryMovement | null> {
+    const row = await this.prisma.inventoryMovement.findFirst({ where: { id, deletedAt: null } });
+    return row ? new InventoryMovement(toInventoryMovementData(row)) : null;
+  }
+
   async create(input: CreateMovementInput): Promise<InventoryMovement> {
     const row = await this.prisma.inventoryMovement.create({
       data: {
@@ -58,5 +64,11 @@ export class PrismaInventoryMovementRepository implements InventoryMovementRepos
       },
     });
     return new InventoryMovement(toInventoryMovementData(row));
+  }
+
+  async delete(id: string): Promise<void> {
+    const existing = await this.getById(id);
+    if (!existing) throw new NotFoundError('Movimiento no encontrado');
+    await this.prisma.inventoryMovement.update({ where: { id }, data: { deletedAt: new Date() } });
   }
 }

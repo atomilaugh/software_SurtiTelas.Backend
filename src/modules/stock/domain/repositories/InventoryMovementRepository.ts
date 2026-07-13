@@ -25,5 +25,7 @@ export interface MovementFilters {
 
 export interface InventoryMovementRepository {
   list(filters?: MovementFilters): Promise<{ data: InventoryMovement[]; meta: { total: number; page: number; limit: number } }>;
+  getById(id: string): Promise<InventoryMovement | null>;
   create(input: CreateMovementInput): Promise<InventoryMovement>;
+  delete(id: string): Promise<void>;
 }

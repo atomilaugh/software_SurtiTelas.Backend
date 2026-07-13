@@ -1,5 +1,5 @@
 import { Request, Response } from 'express';
-import { BadRequestError } from '../../../../shared/domain/errors';
+import { BadRequestError, ForbiddenError } from '../../../../shared/domain/errors';
 import { created, ok } from '../../../../shared/presentation/http/HttpResponse';
 import { buildPaginationMeta } from '../../../../shared/presentation/http/PaginatedResponse';
 import { parseDto } from '../../../../shared/presentation/http/validate';
@@ -8,6 +8,11 @@ import { AssignDomiciliarioSchema, CreateOrderSchema, OrderFiltersSchema, Update
 
 export const getOrders = async (req: Request, res: Response) => {
   const filters = parseDto(OrderFiltersSchema, req.query);
+  if (req.user?.role === 'ASESOR') {
+    filters.asesorId = req.user.id;
+  } else if (req.user?.role === 'CLIENTE') {
+    filters.clienteId = req.user.id;
+  }
   const result = await orderUseCases.getOrders.execute(filters);
   const meta = buildPaginationMeta(
     result.meta.total,
@@ -33,6 +38,9 @@ export const getOrdersMe = async (req: Request, res: Response) => {
 
 export const getOrderById = async (req: Request, res: Response) => {
   const order = await orderUseCases.getOrderById.execute(req.params.id);
+  if (req.user?.role !== 'ADMIN' && order.asesor !== req.user?.nombre && order.cliente !== req.user?.nombre) {
+    throw new ForbiddenError('No tienes acceso a este pedido');
+  }
   return ok(res, order);
 };
 
@@ -48,6 +56,10 @@ export const createOrder = async (req: Request, res: Response) => {
 
 export const updateOrderStatus = async (req: Request, res: Response) => {
   const { estado } = parseDto(UpdateOrderStatusSchema, req.body);
+  const existing = await orderUseCases.getOrderById.execute(req.params.id);
+  if (req.user?.role !== 'ADMIN' && existing.asesor !== req.user?.nombre) {
+    throw new ForbiddenError('No tienes acceso a este pedido');
+  }
   const order = await orderUseCases.updateOrderStatus.execute(req.params.id, estado);
   return ok(res, order, 'Estado de pedido actualizado');
 };
