@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
-import { GetProducts } from '../../../src/modules/catalog/application/use-cases/ProductUseCases';
-import type { ProductRepository } from '../../../src/modules/catalog/domain/repositories/ProductRepository';
+import { GetProducts } from '@/modules/catalog/application/use-cases/ProductUseCases';
+import type { ProductRepository } from '@/modules/catalog/domain/repositories/ProductRepository';
 
 describe('GetProducts', () => {
   it('should return paginated products', async () => {

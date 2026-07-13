@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
-import { UpdateOrderStatus } from '../../../src/modules/orders/application/use-cases/OrderUseCases';
-import type { OrderRepository } from '../../../src/modules/orders/domain/repositories/OrderRepository';
+import { UpdateOrderStatus } from '@/modules/orders/application/use-cases/OrderUseCases';
+import type { OrderRepository } from '@/modules/orders/domain/repositories/OrderRepository';
 
 describe('UpdateOrderStatus', () => {
   it('should update order status with valid transition', async () => {

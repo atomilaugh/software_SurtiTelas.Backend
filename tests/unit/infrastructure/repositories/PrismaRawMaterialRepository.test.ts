@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { PrismaRawMaterialRepository } from '../../../../src/modules/stock/infrastructure/repositories/PrismaRawMaterialRepository';
+import { PrismaRawMaterialRepository } from '@/modules/stock/infrastructure/repositories/PrismaRawMaterialRepository';
 
 const mockPrisma = {
   rawMaterial: {

@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
-import { CompleteProduction } from '../../../src/modules/production/application/use-cases/ProductionUseCases';
-import type { ProductionOrderRepository } from '../../../src/modules/production/domain/repositories/ProductionOrderRepository';
+import { CompleteProduction } from '@/modules/production/application/use-cases/ProductionUseCases';
+import type { ProductionOrderRepository } from '@/modules/production/domain/repositories/ProductionOrderRepository';
 
 describe('CompleteProduction', () => {
   it('should complete production when avance is 100', async () => {

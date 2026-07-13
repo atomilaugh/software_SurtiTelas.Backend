@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
-import { CreateProduct } from '../../../src/modules/catalog/application/use-cases/ProductUseCases';
-import type { ProductRepository } from '../../../src/modules/catalog/domain/repositories/ProductRepository';
+import { CreateProduct } from '@/modules/catalog/application/use-cases/ProductUseCases';
+import type { ProductRepository } from '@/modules/catalog/domain/repositories/ProductRepository';
 
 describe('CreateProduct', () => {
   it('should create a product', async () => {

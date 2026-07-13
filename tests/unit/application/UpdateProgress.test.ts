@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
-import { UpdateProgress } from '../../../src/modules/production/application/use-cases/ProductionUseCases';
-import type { ProductionOrderRepository } from '../../../src/modules/production/domain/repositories/ProductionOrderRepository';
+import { UpdateProgress } from '@/modules/production/application/use-cases/ProductionUseCases';
+import type { ProductionOrderRepository } from '@/modules/production/domain/repositories/ProductionOrderRepository';
 
 describe('UpdateProgress', () => {
   it('should update progress and estado to EN_PROCESO when avance > 0', async () => {

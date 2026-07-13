@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
-import { PublishProduct } from '../../../src/modules/catalog/application/use-cases/ProductUseCases';
-import type { ProductRepository } from '../../../src/modules/catalog/domain/repositories/ProductRepository';
-import { Product } from '../../../src/modules/catalog/domain/entities/Product';
+import { PublishProduct } from '@/modules/catalog/application/use-cases/ProductUseCases';
+import type { ProductRepository } from '@/modules/catalog/domain/repositories/ProductRepository';
+import { Product } from '@/modules/catalog/domain/entities/Product';
 
 describe('PublishProduct', () => {
   it('should publish a product', async () => {

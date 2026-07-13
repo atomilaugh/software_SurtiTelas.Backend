@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
-import { GetRawMaterials } from '../../../src/modules/stock/application/use-cases/StockUseCases';
-import type { RawMaterialRepository } from '../../../src/modules/stock/domain/repositories/RawMaterialRepository';
+import { GetRawMaterials } from '@/modules/stock/application/use-cases/StockUseCases';
+import type { RawMaterialRepository } from '@/modules/stock/domain/repositories/RawMaterialRepository';
 
 describe('GetRawMaterials', () => {
   it('should return paginated raw materials', async () => {

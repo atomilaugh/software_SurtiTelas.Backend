@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
-import { CreateCustomer } from '../../../src/modules/customers/application/use-cases/CustomerUseCases';
-import type { CustomerRepository } from '../../../src/modules/customers/domain/repositories/CustomerRepository';
+import { CreateCustomer } from '@/modules/customers/application/use-cases/CustomerUseCases';
+import type { CustomerRepository } from '@/modules/customers/domain/repositories/CustomerRepository';
 
 describe('CreateCustomer', () => {
   it('should create a customer through repository', async () => {

@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
-import { GetNotifications, GetNotificationById, MarkNotificationAsRead, NotificationSubscriber } from '../../../../src/modules/notifications/application/use-cases/NotificationUseCases';
-import type { NotificationRepository, NotificationFilters } from '../../../../src/modules/notifications/domain/repositories/NotificationRepository';
-import type { EventBus } from '../../../../src/modules/shared/application/EventBus';
+import { GetNotifications, GetNotificationById, MarkNotificationAsRead, NotificationSubscriber } from '@/modules/notifications/application/use-cases/NotificationUseCases';
+import type { NotificationRepository, NotificationFilters } from '@/modules/notifications/domain/repositories/NotificationRepository';
+import type { EventBus } from '@/modules/shared/application/EventBus';
 
 const mockRepo: jest.Mocked<NotificationRepository> = {
   list: vi.fn(),

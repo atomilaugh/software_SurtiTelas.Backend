@@ -1,8 +1,8 @@
 import { describe, it, expect, vi } from 'vitest';
-import { RefreshToken } from '../../../src/modules/auth/application/use-cases/RefreshToken';
-import type { AuthRepository } from '../../../src/modules/auth/domain/repositories/AuthRepository';
-import type { TokenService } from '../../../src/modules/auth/domain/services/TokenService';
-import type { PasswordHasher } from '../../../src/modules/auth/domain/services/PasswordHasher';
+import { RefreshToken } from '@/modules/auth/application/use-cases/RefreshToken';
+import type { AuthRepository } from '@/modules/auth/domain/repositories/AuthRepository';
+import type { TokenService } from '@/modules/auth/domain/services/TokenService';
+import type { PasswordHasher } from '@/modules/auth/domain/services/PasswordHasher';
 
 describe('RefreshToken', () => {
   it('should refresh tokens with valid refresh token', async () => {

@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
-import { RegisterMovement } from '../../../src/modules/stock/application/use-cases/StockUseCases';
-import type { RawMaterialRepository } from '../../../src/modules/stock/domain/repositories/RawMaterialRepository';
-import type { InventoryMovementRepository } from '../../../src/modules/stock/domain/repositories/InventoryMovementRepository';
+import { RegisterMovement } from '@/modules/stock/application/use-cases/StockUseCases';
+import type { RawMaterialRepository } from '@/modules/stock/domain/repositories/RawMaterialRepository';
+import type { InventoryMovementRepository } from '@/modules/stock/domain/repositories/InventoryMovementRepository';
 
 describe('RegisterMovement', () => {
   it('should register an entrada movement and update stock', async () => {

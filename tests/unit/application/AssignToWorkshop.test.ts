@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
-import { AssignToWorkshop } from '../../../src/modules/production/application/use-cases/ProductionUseCases';
-import type { ProductionOrderRepository } from '../../../src/modules/production/domain/repositories/ProductionOrderRepository';
+import { AssignToWorkshop } from '@/modules/production/application/use-cases/ProductionUseCases';
+import type { ProductionOrderRepository } from '@/modules/production/domain/repositories/ProductionOrderRepository';
 
 describe('AssignToWorkshop', () => {
   it('should assign production order to workshop', async () => {

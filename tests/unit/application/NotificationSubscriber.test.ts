@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
-import { NotificationSubscriber } from '../../../src/modules/notifications/application/use-cases/NotificationUseCases';
-import type { NotificationRepository } from '../../../src/modules/notifications/domain/repositories/NotificationRepository';
-import type { EventBus } from '../../../src/modules/shared/application/events';
+import { NotificationSubscriber } from '@/modules/notifications/application/use-cases/NotificationUseCases';
+import type { NotificationRepository } from '@/modules/notifications/domain/repositories/NotificationRepository';
+import type { EventBus } from '@/modules/shared/application/events';
 
 describe('NotificationSubscriber', () => {
   it('should create notification on order.created event', async () => {

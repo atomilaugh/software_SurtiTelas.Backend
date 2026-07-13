@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { computeStockStatus } from '../../../src/modules/catalog/domain/entities/Product';
+import { computeStockStatus } from '@/modules/catalog/domain/entities/Product';
 
 describe('computeStockStatus edge cases', () => {
   it('should handle large stock numbers', () => {

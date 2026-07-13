@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
-import { PrismaProductRepository } from '../../../../src/modules/catalog/infrastructure/repositories/PrismaProductRepository';
-import { Product } from '../../../../src/modules/catalog/domain/entities/Product';
+import { PrismaProductRepository } from '@/modules/catalog/infrastructure/repositories/PrismaProductRepository';
+import { Product } from '@/modules/catalog/domain/entities/Product';
 
 const mockPrisma = {
   product: {

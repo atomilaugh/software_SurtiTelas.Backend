@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
-import { RegisterUser } from '../../../src/modules/auth/application/use-cases/RegisterUser';
-import type { AuthRepository } from '../../../src/modules/auth/domain/repositories/AuthRepository';
-import type { PasswordHasher } from '../../../src/modules/auth/domain/services/PasswordHasher';
+import { RegisterUser } from '@/modules/auth/application/use-cases/RegisterUser';
+import type { AuthRepository } from '@/modules/auth/domain/repositories/AuthRepository';
+import type { PasswordHasher } from '@/modules/auth/domain/services/PasswordHasher';
 
 describe('RegisterUser', () => {
   it('should register a new user', async () => {

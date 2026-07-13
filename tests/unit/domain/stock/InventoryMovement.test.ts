@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { InventoryMovement } from '../../../../src/modules/stock/domain/entities/InventoryMovement';
+import { InventoryMovement } from '@/modules/stock/domain/entities/InventoryMovement';
 
 describe('InventoryMovement', () => {
   it('should create a valid entrada movement with productId', () => {

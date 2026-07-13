@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
-import { GetStockAlerts } from '../../../src/modules/stock/application/use-cases/StockUseCases';
-import type { RawMaterialRepository } from '../../../src/modules/stock/domain/repositories/RawMaterialRepository';
+import { GetStockAlerts } from '@/modules/stock/application/use-cases/StockUseCases';
+import type { RawMaterialRepository } from '@/modules/stock/domain/repositories/RawMaterialRepository';
 
 describe('GetStockAlerts', () => {
   it('should return raw materials that need restock', async () => {

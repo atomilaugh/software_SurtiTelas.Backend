@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
-import { GetNotifications } from '../../../src/modules/notifications/application/use-cases/NotificationUseCases';
-import type { NotificationRepository } from '../../../src/modules/notifications/domain/repositories/NotificationRepository';
+import { GetNotifications } from '@/modules/notifications/application/use-cases/NotificationUseCases';
+import type { NotificationRepository } from '@/modules/notifications/domain/repositories/NotificationRepository';
 
 describe('GetNotifications', () => {
   it('should return paginated notifications for user', async () => {

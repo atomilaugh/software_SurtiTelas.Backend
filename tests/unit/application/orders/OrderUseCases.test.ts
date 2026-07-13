@@ -1,10 +1,10 @@
 import { describe, it, expect, vi } from 'vitest';
-import { CreateOrder, GetOrders, GetOrderById, UpdateOrderStatus, AssignDomiciliario } from '../../../../src/modules/orders/application/use-cases/OrderUseCases';
-import type { OrderRepository, CreateOrderInput } from '../../../../src/modules/orders/domain/repositories/OrderRepository';
-import type { CustomerRepository } from '../../../../src/modules/customers/domain/repositories/CustomerRepository';
-import type { ProductRepository } from '../../../../src/modules/catalog/domain/repositories/ProductRepository';
-import type { EventBus } from '../../../../src/modules/shared/application/EventBus';
-import { Order } from '../../../../src/modules/orders/domain/entities/Order';
+import { CreateOrder, GetOrders, GetOrderById, UpdateOrderStatus, AssignDomiciliario } from '@/modules/orders/application/use-cases/OrderUseCases';
+import type { OrderRepository, CreateOrderInput } from '@/modules/orders/domain/repositories/OrderRepository';
+import type { CustomerRepository } from '@/modules/customers/domain/repositories/CustomerRepository';
+import type { ProductRepository } from '@/modules/catalog/domain/repositories/ProductRepository';
+import type { EventBus } from '@/modules/shared/application/EventBus';
+import { Order } from '@/modules/orders/domain/entities/Order';
 
 const mockOrder = (overrides = {}) => new Order({
   id: '1',

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { Product, computeStockStatus } from '../../../src/modules/catalog/domain/entities/Product';
+import { Product, computeStockStatus } from '@/modules/catalog/domain/entities/Product';
 
 describe('Product', () => {
   it('should create a valid product', () => {

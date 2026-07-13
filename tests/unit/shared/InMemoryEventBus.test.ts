@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { InMemoryEventBus } from '../../../src/shared/infrastructure/InMemoryEventBus';
-import type { DomainEvent } from '../../../src/shared/application/events';
+import { InMemoryEventBus } from '@/shared/infrastructure/InMemoryEventBus';
+import type { DomainEvent } from '@/shared/application/events';
 
 describe('InMemoryEventBus', () => {
   it('should publish and subscribe to events', async () => {

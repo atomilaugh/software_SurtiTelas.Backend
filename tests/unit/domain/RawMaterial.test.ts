@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { RawMaterial } from '../../../src/modules/stock/domain/entities/RawMaterial';
+import { RawMaterial } from '@/modules/stock/domain/entities/RawMaterial';
 
 describe('RawMaterial', () => {
   it('should create a valid raw material', () => {

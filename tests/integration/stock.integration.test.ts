@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import request from 'supertest';
-import { createApp } from '../../src/config/app';
+import { createApp } from '@/config/app';
 import { getAuthToken } from './helpers/auth';
 
 describe('Stock Integration', () => {

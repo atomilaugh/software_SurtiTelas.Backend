@@ -1,8 +1,8 @@
 import { describe, it, expect, vi } from 'vitest';
-import { LoginUser } from '../../../src/modules/auth/application/use-cases/LoginUser';
-import type { AuthRepository } from '../../../src/modules/auth/domain/repositories/AuthRepository';
-import type { TokenService } from '../../../src/modules/auth/domain/services/TokenService';
-import type { PasswordHasher } from '../../../src/modules/auth/domain/services/PasswordHasher';
+import { LoginUser } from '@/modules/auth/application/use-cases/LoginUser';
+import type { AuthRepository } from '@/modules/auth/domain/repositories/AuthRepository';
+import type { TokenService } from '@/modules/auth/domain/services/TokenService';
+import type { PasswordHasher } from '@/modules/auth/domain/services/PasswordHasher';
 
 describe('LoginUser', () => {
   it('should login with valid credentials', async () => {

@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
-import { MarkNotificationAsRead } from '../../../src/modules/notifications/application/use-cases/NotificationUseCases';
-import type { NotificationRepository } from '../../../src/modules/notifications/domain/repositories/NotificationRepository';
+import { MarkNotificationAsRead } from '@/modules/notifications/application/use-cases/NotificationUseCases';
+import type { NotificationRepository } from '@/modules/notifications/domain/repositories/NotificationRepository';
 
 describe('MarkNotificationAsRead', () => {
   it('should mark notification as read', async () => {

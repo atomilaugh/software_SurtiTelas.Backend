@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { Category } from '../../../../src/modules/catalog/domain/entities/Category';
+import { Category } from '@/modules/catalog/domain/entities/Category';
 
 describe('Category', () => {
   it('should create a valid category', () => {

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { buildPaginationMeta } from '../../../src/shared/presentation/http/PaginatedResponse';
+import { buildPaginationMeta } from '@/shared/presentation/http/PaginatedResponse';
 
 describe('buildPaginationMeta', () => {
   it('should build correct metadata for first page', () => {

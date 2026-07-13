@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { Notification } from '../../../src/modules/notifications/domain/entities/Notification';
+import { Notification } from '@/modules/notifications/domain/entities/Notification';
 
 describe('Notification', () => {
   it('should create a valid notification', () => {

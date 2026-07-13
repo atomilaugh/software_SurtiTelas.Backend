@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { Workshop } from '../../../src/modules/production/domain/entities/Workshop';
+import { Workshop } from '@/modules/production/domain/entities/Workshop';
 
 describe('Workshop', () => {
   it('should create a valid workshop', () => {

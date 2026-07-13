@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { Customer } from '../../../src/modules/customers/domain/entities/Customer';
+import { Customer } from '@/modules/customers/domain/entities/Customer';
 
 describe('Customer', () => {
   it('should create a valid customer', () => {
