@@ -1,5 +1,4 @@
 import { fileURLToPath } from 'node:url';
-import path from 'node:path';
 import { defineConfig } from 'vitest/config';
 
 const srcDir = fileURLToPath(new URL('./src', import.meta.url));
@@ -17,6 +16,12 @@ export default defineConfig({
       reporter: ['text', 'json', 'html'],
       include: ['src/**/*.ts'],
       exclude: ['src/**/*.d.ts', 'src/server.ts', 'src/config/**'],
+      thresholds: {
+        statements: 85,
+        branches: 75,
+        functions: 88,
+        lines: 88,
+      },
     },
   },
 });
