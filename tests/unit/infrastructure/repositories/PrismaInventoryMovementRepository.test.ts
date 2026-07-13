@@ -1,6 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
 import { PrismaInventoryMovementRepository } from '../../../../src/modules/stock/infrastructure/repositories/PrismaInventoryMovementRepository';
-import { InventoryMovement } from '../../../../src/modules/stock/domain/entities/InventoryMovement';
 
 const mockPrisma = {
   inventoryMovement: {

@@ -1,6 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
 import { PrismaCustomerRepository } from '../../../../src/modules/customers/infrastructure/repositories/PrismaCustomerRepository';
-import { Customer } from '../../../../src/modules/customers/domain/entities/Customer';
 
 const mockPrisma = {
   customer: {

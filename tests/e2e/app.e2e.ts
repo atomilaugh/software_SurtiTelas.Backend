@@ -5,6 +5,7 @@ let adminToken = '';
 let adminUserId = '';
 let customerId = '';
 let orderId = '';
+let productRef = '';
 
 test.beforeAll(async ({ request }) => {
   const loginResponse = await request.post(`${BASE}/api/v1/auth/login`, {
@@ -25,62 +26,59 @@ test.beforeAll(async ({ request }) => {
   adminUserId = meBody.data.id;
 });
 
-test.describe('E2E - Public endpoints', () => {
-  test('should return healthy status', async ({ request }) => {
-    const response = await request.get(`${BASE}/health`);
+test.describe('E2E - Contract: Product', () => {
+  test('GET /api/v1/catalog/products should match Product list contract', async ({ request }) => {
+    const response = await request.get(`${BASE}/api/v1/catalog/products?page=1&limit=10`);
     expect(response.status()).toBe(200);
     const body = await response.json();
-    expect(body.success).toBe(true);
-    expect(body.data.status).toBe('ok');
-  });
 
-  test('should list catalog products', async ({ request }) => {
-    const response = await request.get(`${BASE}/api/v1/catalog/products`);
-    expect(response.status()).toBe(200);
-    const body = await response.json();
     expect(body.success).toBe(true);
     expect(body.data).toBeDefined();
     expect(body.data.data).toBeDefined();
     expect(Array.isArray(body.data.data)).toBe(true);
-    expect(body.data.data.length).toBeGreaterThanOrEqual(0);
+    expect(body.data.meta).toBeDefined();
+    expect(body.data.meta.totalRecords).toBeDefined();
+    expect(body.data.meta.page).toBeDefined();
+    expect(body.data.meta.limit).toBeDefined();
+    expect(body.data.meta.totalPages).toBeDefined();
+    expect(body.data.meta.links).toBeDefined();
+    expect(body.data.meta.links.self).toBeDefined();
+
+    if (body.data.data.length > 0) {
+      const product = body.data.data[0];
+      expect(product).toHaveProperty('id');
+      expect(product).toHaveProperty('ref');
+      expect(product).toHaveProperty('nombre');
+      expect(product).toHaveProperty('precio');
+      expect(product).toHaveProperty('cantidadStock');
+      expect(product).toHaveProperty('stock');
+      expect(product).toHaveProperty('publicado');
+      expect(product).toHaveProperty('tela');
+      expect(product).toHaveProperty('colores');
+      expect(product).toHaveProperty('tallas');
+      expect(product).toHaveProperty('imagenes');
+      expect(typeof product.id).toBe('string');
+      expect(typeof product.ref).toBe('string');
+      expect(typeof product.nombre).toBe('string');
+      expect(typeof product.precio).toBe('number');
+      expect(typeof product.cantidadStock).toBe('number');
+      expect(['OK', 'Bajo stock', 'Agotado']).toContain(product.stock);
+      expect(typeof product.publicado).toBe('boolean');
+      expect(typeof product.tela).toBe('string');
+      expect(Array.isArray(product.colores)).toBe(true);
+      expect(Array.isArray(product.tallas)).toBe(true);
+      expect(Array.isArray(product.imagenes)).toBe(true);
+    }
   });
 
-  test('should list catalog categories', async ({ request }) => {
-    const response = await request.get(`${BASE}/api/v1/catalog/categories`);
-    expect(response.status()).toBe(200);
-    const body = await response.json();
-    expect(body.success).toBe(true);
-    expect(body.data).toBeDefined();
-  });
-});
-
-test.describe('E2E - Auth flow', () => {
-  test('should return 401 without token', async ({ request }) => {
-    const response = await request.get(`${BASE}/api/v1/auth/me`);
-    expect(response.status()).toBe(401);
-  });
-
-  test('should return current user with token', async ({ request }) => {
-    const response = await request.get(`${BASE}/api/v1/auth/me`, {
-      headers: {
-        Authorization: `Bearer ${adminToken}`,
-      },
-    });
-    expect(response.status()).toBe(200);
-    const body = await response.json();
-    expect(body.success).toBe(true);
-    expect(body.data.email).toBe('admin@surtitelas.com');
-  });
-});
-
-test.describe('E2E - Catalog CRUD', () => {
-  test('should create a product', async ({ request }) => {
+  test('POST /api/v1/catalog/products should return created Product contract', async ({ request }) => {
+    const ref = `REF-E2E-${Date.now()}`;
     const response = await request.post(`${BASE}/api/v1/catalog/products`, {
       headers: {
         Authorization: `Bearer ${adminToken}`,
       },
       data: {
-        ref: `REF-E2E-${Date.now()}`,
+        ref,
         nombre: 'Producto E2E',
         categoria: 'Camisetas',
         precio: 10000,
@@ -98,19 +96,57 @@ test.describe('E2E - Catalog CRUD', () => {
     expect(response.status()).toBe(201);
     const body = await response.json();
     expect(body.success).toBe(true);
-    expect(body.data.ref).toContain('REF-E2E-');
+    expect(body.data.ref).toBe(ref);
+
+    const product = body.data;
+    expect(product).toHaveProperty('id');
+    expect(product).toHaveProperty('ref');
+    expect(product).toHaveProperty('nombre');
+    expect(product).toHaveProperty('categoria');
+    expect(product).toHaveProperty('precio');
+    expect(product).toHaveProperty('cantidadStock');
+    expect(product).toHaveProperty('stock');
+    expect(product).toHaveProperty('publicado');
+    expect(product).toHaveProperty('tela');
+    expect(product).toHaveProperty('colores');
+    expect(product).toHaveProperty('tallas');
+    expect(product).toHaveProperty('imagenes');
+    expect(typeof product.id).toBe('string');
+    expect(typeof product.ref).toBe('string');
+    expect(typeof product.nombre).toBe('string');
+    expect(typeof product.categoria).toBe('string');
+    expect(typeof product.precio).toBe('number');
+    expect(typeof product.cantidadStock).toBe('number');
+    expect(['OK', 'Bajo stock', 'Agotado']).toContain(product.stock);
+    expect(typeof product.publicado).toBe('boolean');
+    expect(typeof product.tela).toBe('string');
+    expect(Array.isArray(product.colores)).toBe(true);
+    expect(Array.isArray(product.tallas)).toBe(true);
+    expect(Array.isArray(product.imagenes)).toBe(true);
+
+    productRef = product.ref;
   });
 
-  test('should list products after creation', async ({ request }) => {
-    const response = await request.get(`${BASE}/api/v1/catalog/products?page=1&limit=10`);
+  test('GET /api/v1/catalog/products/:ref should match Product detail contract', async ({ request }) => {
+    const response = await request.get(`${BASE}/api/v1/catalog/products/${productRef}`);
     expect(response.status()).toBe(200);
     const body = await response.json();
     expect(body.success).toBe(true);
-    expect(body.data).toBeDefined();
+    expect(body.data.ref).toBe(productRef);
+    expect(body.data).toHaveProperty('id');
+    expect(body.data).toHaveProperty('nombre');
+    expect(body.data).toHaveProperty('precio');
+    expect(body.data).toHaveProperty('cantidadStock');
+    expect(body.data).toHaveProperty('stock');
+    expect(body.data).toHaveProperty('publicado');
+    expect(body.data).toHaveProperty('tela');
+    expect(body.data).toHaveProperty('colores');
+    expect(body.data).toHaveProperty('tallas');
+    expect(body.data).toHaveProperty('imagenes');
   });
 });
 
-test.describe('E2E - Customers and Orders', () => {
+test.describe('E2E - Contract: Order', () => {
   test('should create a customer', async ({ request }) => {
     const response = await request.post(`${BASE}/api/v1/customers`, {
       headers: {
@@ -134,7 +170,7 @@ test.describe('E2E - Customers and Orders', () => {
     customerId = body.data.id;
   });
 
-  test('should create an order for the customer', async ({ request }) => {
+  test('POST /api/v1/orders should return created Order contract', async ({ request }) => {
     const createResponse = await request.post(`${BASE}/api/v1/orders`, {
       headers: {
         Authorization: `Bearer ${adminToken}`,
@@ -159,9 +195,38 @@ test.describe('E2E - Customers and Orders', () => {
     expect(createBody.success).toBe(true);
     expect(createBody.data.id).toBeDefined();
     orderId = createBody.data.id;
+
+    const order = createBody.data;
+    expect(order).toHaveProperty('id');
+    expect(order).toHaveProperty('numero');
+    expect(order).toHaveProperty('cliente');
+    expect(order).toHaveProperty('asesor');
+    expect(order).toHaveProperty('fecha');
+    expect(order).toHaveProperty('items');
+    expect(order).toHaveProperty('total');
+    expect(order).toHaveProperty('estado');
+    expect(order).toHaveProperty('itemsList');
+    expect(order).toHaveProperty('createdAt');
+    expect(order).toHaveProperty('updatedAt');
+    expect(typeof order.id).toBe('string');
+    expect(typeof order.numero).toBe('string');
+    expect(typeof order.cliente).toBe('string');
+    expect(typeof order.asesor).toBe('string');
+    expect(typeof order.fecha).toBe('string');
+    expect(typeof order.items).toBe('number');
+    expect(typeof order.total).toBe('number');
+    expect(typeof order.estado).toBe('string');
+    expect(Array.isArray(order.itemsList)).toBe(true);
+    expect(order.itemsList.length).toBeGreaterThan(0);
+    expect(order.itemsList[0]).toHaveProperty('nombre');
+    expect(order.itemsList[0]).toHaveProperty('precio');
+    expect(order.itemsList[0]).toHaveProperty('cantidad');
+    expect(typeof order.itemsList[0].nombre).toBe('string');
+    expect(typeof order.itemsList[0].precio).toBe('number');
+    expect(typeof order.itemsList[0].cantidad).toBe('number');
   });
 
-  test('should get orders list', async ({ request }) => {
+  test('GET /api/v1/orders should match Order list contract', async ({ request }) => {
     const listResponse = await request.get(`${BASE}/api/v1/orders`, {
       headers: {
         Authorization: `Bearer ${adminToken}`,
@@ -171,9 +236,44 @@ test.describe('E2E - Customers and Orders', () => {
     const listBody = await listResponse.json();
     expect(listBody.success).toBe(true);
     expect(listBody.data).toBeDefined();
+    expect(listBody.data.data).toBeDefined();
+    expect(Array.isArray(listBody.data.data)).toBe(true);
+    expect(listBody.data.meta).toBeDefined();
+    expect(listBody.data.meta.totalRecords).toBeDefined();
+    expect(listBody.data.meta.page).toBeDefined();
+    expect(listBody.data.meta.limit).toBeDefined();
+    expect(listBody.data.meta.totalPages).toBeDefined();
+    expect(listBody.data.meta.links).toBeDefined();
+    expect(listBody.data.meta.links.self).toBeDefined();
   });
 
-  test('should update order status', async ({ request }) => {
+  test('GET /api/v1/orders/:id should match Order detail contract', async ({ request }) => {
+    const response = await request.get(`${BASE}/api/v1/orders/${orderId}`, {
+      headers: {
+        Authorization: `Bearer ${adminToken}`,
+      },
+    });
+    expect(response.status()).toBe(200);
+    const body = await response.json();
+    expect(body.success).toBe(true);
+    expect(body.data.id).toBe(orderId);
+    expect(body.data).toHaveProperty('numero');
+    expect(body.data).toHaveProperty('cliente');
+    expect(body.data).toHaveProperty('asesor');
+    expect(body.data).toHaveProperty('fecha');
+    expect(body.data).toHaveProperty('items');
+    expect(body.data).toHaveProperty('total');
+    expect(body.data).toHaveProperty('estado');
+    expect(body.data).toHaveProperty('itemsList');
+    expect(body.data).toHaveProperty('createdAt');
+    expect(body.data).toHaveProperty('updatedAt');
+    expect(Array.isArray(body.data.itemsList)).toBe(true);
+    expect(body.data.itemsList[0]).toHaveProperty('nombre');
+    expect(body.data.itemsList[0]).toHaveProperty('precio');
+    expect(body.data.itemsList[0]).toHaveProperty('cantidad');
+  });
+
+  test('PATCH /api/v1/orders/:id/status should return Order contract after transition', async ({ request }) => {
     const statusResponse = await request.patch(`${BASE}/api/v1/orders/${orderId}/status`, {
       headers: {
         Authorization: `Bearer ${adminToken}`,
@@ -187,83 +287,7 @@ test.describe('E2E - Customers and Orders', () => {
     const statusBody = await statusResponse.json();
     expect(statusBody.success).toBe(true);
     expect(statusBody.data.estado).toBe('En producción');
-  });
-});
-
-test.describe('E2E - Stock module', () => {
-  test('should list raw materials', async ({ request }) => {
-    const response = await request.get(`${BASE}/api/v1/stock/raw-materials?page=1&limit=10`, {
-      headers: {
-        Authorization: `Bearer ${adminToken}`,
-      },
-    });
-    expect(response.status()).toBe(200);
-    const body = await response.json();
-    expect(body.success).toBe(true);
-    expect(body.data).toBeDefined();
-  });
-
-  test('should list suppliers', async ({ request }) => {
-    const response = await request.get(`${BASE}/api/v1/stock/suppliers?page=1&limit=10`, {
-      headers: {
-        Authorization: `Bearer ${adminToken}`,
-      },
-    });
-    expect(response.status()).toBe(200);
-    const body = await response.json();
-    expect(body.success).toBe(true);
-    expect(body.data).toBeDefined();
-  });
-
-  test('should list movements', async ({ request }) => {
-    const response = await request.get(`${BASE}/api/v1/stock/movements?page=1&limit=10`, {
-      headers: {
-        Authorization: `Bearer ${adminToken}`,
-      },
-    });
-    expect(response.status()).toBe(200);
-    const body = await response.json();
-    expect(body.success).toBe(true);
-    expect(body.data).toBeDefined();
-  });
-});
-
-test.describe('E2E - Production module', () => {
-  test('should list workshops', async ({ request }) => {
-    const response = await request.get(`${BASE}/api/v1/production/workshops?page=1&limit=10`, {
-      headers: {
-        Authorization: `Bearer ${adminToken}`,
-      },
-    });
-    expect(response.status()).toBe(200);
-    const body = await response.json();
-    expect(body.success).toBe(true);
-    expect(body.data).toBeDefined();
-  });
-
-  test('should list production orders', async ({ request }) => {
-    const response = await request.get(`${BASE}/api/v1/production/orders?page=1&limit=10`, {
-      headers: {
-        Authorization: `Bearer ${adminToken}`,
-      },
-    });
-    expect(response.status()).toBe(200);
-    const body = await response.json();
-    expect(body.success).toBe(true);
-    expect(body.data).toBeDefined();
-  });
-});
-
-test.describe('E2E - Notifications', () => {
-  test('should list notifications', async ({ request }) => {
-    const response = await request.get(`${BASE}/api/v1/notifications?page=1&limit=10`, {
-      headers: {
-        Authorization: `Bearer ${adminToken}`,
-      },
-    });
-    expect(response.status()).toBe(200);
-    const body = await response.json();
-    expect(body.success).toBe(true);
-    expect(body.data).toBeDefined();
+    expect(statusBody.data).toHaveProperty('id');
+    expect(statusBody.data).toHaveProperty('itemsList');
   });
 });

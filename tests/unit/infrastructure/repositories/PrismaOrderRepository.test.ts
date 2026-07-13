@@ -1,6 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
 import { PrismaOrderRepository } from '../../../../src/modules/orders/infrastructure/repositories/PrismaOrderRepository';
-import { Order, OrderStatus } from '../../../../src/modules/orders/domain/entities/Order';
 
 const mockPrisma = {
   order: {
