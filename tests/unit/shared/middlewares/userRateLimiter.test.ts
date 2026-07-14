@@ -4,16 +4,6 @@ import { userRateLimiter } from '@/modules/shared/presentation/middlewares/userR
 const next = vi.fn();
 const makeReq = (overrides = {}) => ({ user: undefined, ip: '1.2.3.4', ...overrides }) as any;
 
-const callWith = (id: string, times: number) => {
-  const req = makeReq({ user: { id } });
-  let res: any = { status: vi.fn().mockReturnThis(), json: vi.fn().mockReturnThis() };
-  for (let i = 0; i < times; i++) {
-    res = { status: vi.fn().mockReturnThis(), json: vi.fn().mockReturnThis() };
-    userRateLimiter(req, res, next);
-  }
-  return res;
-};
-
 describe('userRateLimiter', () => {
   beforeEach(() => {
     next.mockClear();

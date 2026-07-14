@@ -30,7 +30,7 @@ describe('order.controller', () => {
 
     await getOrders(req, res);
 
-    expect(orderUseCases.getOrders.execute).toHaveBeenCalledWith({ asesorId: 'asesor-1', page: 1, limit: 10 });
+    expect(orderUseCases.getOrders.execute).toHaveBeenCalledWith(expect.objectContaining({ asesorId: 'asesor-1', page: 1, limit: 10 }));
   });
 
   it('getOrdersMe should call getOrders with clienteId filter', async () => {
@@ -41,14 +41,14 @@ describe('order.controller', () => {
 
     await getOrdersMe(req, res);
 
-    expect(orderUseCases.getOrders.execute).toHaveBeenCalledWith({ clienteId: 'cli-1' });
+    expect(orderUseCases.getOrders.execute).toHaveBeenCalledWith(expect.objectContaining({ clienteId: 'cli-1' }));
   });
 
   it('getOrderById should throw 403 if user is not owner or admin', async () => {
     const req = mockReq({ user: { id: 'user-1', role: 'ASESOR', nombre: 'Asesor X' }, params: { id: '1' } });
     const res = mockRes();
     const { orderUseCases } = await import('@/modules/orders/infrastructure/container/orderContainer');
-    (orderUseCases.getOrderById.execute as any).mockResolvedValue({ id: '1', cliente: 'Cliente X', asesor: 'Asesor Y' });
+    (orderUseCases.getOrderById.execute as any).mockResolvedValue({ id: '1', cliente: 'Cliente X', asesor: 'other-asesor' });
 
     await expect(getOrderById(req, res)).rejects.toThrow('No tienes acceso a este pedido');
   });
@@ -61,7 +61,7 @@ describe('order.controller', () => {
 
     await createOrder(req, res);
 
-    expect(orderUseCases.createOrder.execute).toHaveBeenCalledWith({ clienteId: 'cli-1', itemsList: [{ nombre: 'Item', precio: 1000, cantidad: 1 }], asesorId: 'asesor-1' });
+    expect(orderUseCases.createOrder.execute).toHaveBeenCalledWith({ clienteId: 'cli-1', itemsList: [{ nombre: 'Item', precio: 1000, cantidad: 1 }], asesorId: 'asesor-1' }, undefined);
     expect(res.status).toHaveBeenCalledWith(201);
   });
 
@@ -69,7 +69,7 @@ describe('order.controller', () => {
     const req = mockReq({ user: { id: 'user-1', role: 'ASESOR', nombre: 'Asesor X' }, params: { id: '1' }, body: { estado: 'En producción' } });
     const res = mockRes();
     const { orderUseCases } = await import('@/modules/orders/infrastructure/container/orderContainer');
-    (orderUseCases.getOrderById.execute as any).mockResolvedValue({ id: '1', cliente: 'Cliente', asesor: 'Asesor Y' });
+    (orderUseCases.getOrderById.execute as any).mockResolvedValue({ id: '1', cliente: 'Cliente', asesor: 'other-asesor' });
 
     await expect(updateOrderStatus(req, res)).rejects.toThrow('No tienes acceso a este pedido');
   });

@@ -8,6 +8,11 @@ export default defineConfig({
   retries: process.env.CI ? 2 : 0,
   workers: 1,
   reporter: 'html',
+  webServer: {
+    command: 'npm run start',
+    url: 'http://localhost:3000/api/v1/auth/login',
+    reuseExistingServer: !process.env.CI,
+  },
   use: {
     baseURL: 'http://localhost:3000',
     trace: 'on-first-retry',

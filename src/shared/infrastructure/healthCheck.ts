@@ -1,0 +1,82 @@
+import { prisma } from '../../config/database';
+import { redisClient } from '../../config/redis';
+import { logger } from './logger';
+
+export type HealthStatus = 'healthy' | 'degraded' | 'unhealthy';
+
+export interface HealthCheckResult {
+  status: HealthStatus;
+  checks: {
+    database: { status: HealthStatus; latencyMs?: number; error?: string };
+    redis: { status: HealthStatus; latencyMs?: number; error?: string };
+    memory: { status: HealthStatus; heapUsedMb?: number; error?: string };
+    eventLoop: { status: HealthStatus; lagMs?: number; error?: string };
+  };
+  timestamp: string;
+}
+
+async function checkDatabase(): Promise<HealthCheckResult['checks']['database']> {
+  const start = Date.now();
+  try {
+    await prisma.$queryRaw`SELECT 1`;
+    return { status: 'healthy', latencyMs: Date.now() - start };
+  } catch (error) {
+    logger.error('Health check: database failed', { error: (error as Error).message });
+    return { status: 'unhealthy', error: (error as Error).message };
+  }
+}
+
+async function checkRedis(): Promise<HealthCheckResult['checks']['redis']> {
+  const start = Date.now();
+  try {
+    if (!redisClient.isReady) {
+      return { status: 'unhealthy', error: 'Redis not connected' };
+    }
+    await redisClient.ping();
+    return { status: 'healthy', latencyMs: Date.now() - start };
+  } catch (error) {
+    logger.error('Health check: redis failed', { error: (error as Error).message });
+    return { status: 'unhealthy', error: (error as Error).message };
+  }
+}
+
+function checkMemory(): HealthCheckResult['checks']['memory'] {
+  try {
+    const usage = process.memoryUsage();
+    const heapUsedMb = Math.round(usage.heapUsed / 1024 / 1024);
+    const status: HealthStatus = heapUsedMb > 1024 ? 'degraded' : 'healthy';
+    return { status, heapUsedMb };
+  } catch (error) {
+    return { status: 'unhealthy', error: (error as Error).message };
+  }
+}
+
+async function checkEventLoop(): Promise<HealthCheckResult['checks']['eventLoop']> {
+  return new Promise((resolve) => {
+    const start = Date.now();
+    setImmediate(() => {
+      const lag = Date.now() - start;
+      const status: HealthStatus = lag > 100 ? 'degraded' : 'healthy';
+      resolve({ status, lagMs: lag });
+    });
+  });
+}
+
+export async function getHealthStatus(): Promise<HealthCheckResult> {
+  const [database, redis, memory, eventLoop] = await Promise.all([
+    checkDatabase(),
+    checkRedis(),
+    Promise.resolve(checkMemory()),
+    checkEventLoop(),
+  ]);
+
+  const checks = { database, redis, memory, eventLoop };
+  const hasUnhealthy = Object.values(checks).some((c) => c.status === 'unhealthy');
+  const hasDegraded = Object.values(checks).some((c) => c.status === 'degraded');
+
+  return {
+    status: hasUnhealthy ? 'unhealthy' : hasDegraded ? 'degraded' : 'healthy',
+    checks,
+    timestamp: new Date().toISOString(),
+  };
+}

@@ -157,6 +157,7 @@ model Product {
   @@index([categoriaId, deletedAt])
   @@index([publicado, estado])
   @@index([stockStatus])
+  @@index([stockStatus, publicado])
   @@index([deletedAt])
   @@map("products")
 }
@@ -181,6 +182,7 @@ model Customer {
   deletedAt        DateTime?   @map("deleted_at")
 
   @@index([asesorId])
+  @@index([asesorId, estado])
   @@index([deletedAt])
   @@map("customers")
 }
@@ -210,6 +212,7 @@ model Order {
   @@index([clienteId, deletedAt])
   @@index([asesorId])
   @@index([estado, fecha])
+  @@index([estado, fecha, asesorId])
   @@index([deletedAt])
   @@map("orders")
 }
@@ -345,4 +348,22 @@ model Notification {
   @@index([usuarioId, leida])
   @@index([deletedAt])
   @@map("notifications")
+}
+
+// ------------- Webhooks -------------
+model WebhookSubscription {
+  id        String   @id @default(cuid())
+  url       String
+  secret    String?
+  events    String[] @default([])
+  active    Boolean  @default(true)
+  usuarioId String?  @map("usuario_id")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  deletedAt DateTime? @map("deleted_at")
+
+  @@index([usuarioId])
+  @@index([active])
+  @@index([deletedAt])
+  @@map("webhook_subscriptions")
 }

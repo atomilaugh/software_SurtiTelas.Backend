@@ -11,6 +11,10 @@ const schema = z.object({
   REFRESH_TTL: z.string().default('7d'),
   CORS_ORIGIN: z.string().default('http://localhost:5173'),
   RATE_LIMIT_MAX: z.coerce.number().default(300),
+  REDIS_URL: z.string().url().default('redis://localhost:6379'),
+  EVENT_BUS: z.enum(['memory', 'redis']).default('memory'),
+  LOG_LEVEL: z.enum(['debug', 'info', 'warn', 'error']).default('info'),
+  METRICS_ALLOWED_IPS: z.string().default('127.0.0.1,::1'),
 });
 
 export const env = schema.parse(process.env);

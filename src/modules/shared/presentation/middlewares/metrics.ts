@@ -18,11 +18,18 @@ const httpRequestDuration = new Histogram({
   registers: [registry],
 });
 
+const resolveRoute = (req: Request): string => {
+  const baseUrl = req.baseUrl || '';
+  const routePath = req.route?.path || '';
+  const route = `${baseUrl}${routePath}`.replace(/\/+$/, '') || req.originalUrl || req.path;
+  return route;
+};
+
 export const metricsMiddleware = (req: Request, res: Response, next: NextFunction) => {
   const start = Date.now();
 
   res.on('finish', () => {
-    const route = req.route?.path || req.path;
+    const route = resolveRoute(req);
     const statusCode = res.statusCode.toString();
 
     httpRequestsTotal.inc({

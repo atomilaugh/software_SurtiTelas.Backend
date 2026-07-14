@@ -1,3 +1,4 @@
+import { NotFoundError } from '../../../../shared/domain/errors';
 import type {
   CreateSupplierInput,
   SupplierFilters,
@@ -66,9 +67,9 @@ export class RegisterMovement {
     private readonly eventBus?: EventBus,
   ) {}
 
-  async execute(input: { rawMaterialId: string; tipo: 'ENTRADA' | 'SALIDA' | 'AJUSTE'; cantidad: number; motivo: string; usuarioId: string; ajuste?: number }) {
+  async execute(input: { rawMaterialId: string; tipo: 'ENTRADA' | 'SALIDA' | 'AJUSTE'; cantidad: number; motivo: string; usuarioId: string; ajuste?: number }, requestId?: string) {
     const rawMaterial = await this.rawMaterialRepo.getById(input.rawMaterialId);
-    if (!rawMaterial) throw new Error('Insumo no encontrado');
+    if (!rawMaterial) throw new NotFoundError('Insumo no encontrado');
 
     let newStock = rawMaterial.stockActual;
     if (input.tipo === 'ENTRADA') newStock += input.cantidad;
@@ -93,7 +94,7 @@ export class RegisterMovement {
           rawMaterialNombre: updated.nombre,
           stockActual: updated.stockActual,
           stockMinimo: updated.stockMinimo,
-        })
+        }, requestId)
       );
     }
 

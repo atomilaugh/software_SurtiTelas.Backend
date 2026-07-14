@@ -1,3 +1,4 @@
+import { NotFoundError } from '../../../../shared/domain/errors';
 import type { NotificationFilters, NotificationRepository } from '../../domain/repositories/NotificationRepository';
 import type { EventBus } from '../../../../shared/application/events';
 
@@ -12,7 +13,7 @@ export class GetNotificationById {
   constructor(private readonly repo: NotificationRepository) {}
   async execute(id: string) {
     const notification = await this.repo.getById(id);
-    if (!notification) throw new Error('Notificación no encontrada');
+    if (!notification) throw new NotFoundError('Notificación no encontrada');
     return notification;
   }
 }

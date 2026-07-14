@@ -102,7 +102,7 @@ describe('stock.controller', () => {
 
     await registerMovement(req, res);
 
-    expect(stockUseCases.registerMovement.execute).toHaveBeenCalledWith({ tipo: 'ENTRADA', rawMaterialId: 'rm-1', cantidad: 100, motivo: 'Compra', usuarioId: 'user-1' });
+    expect(stockUseCases.registerMovement.execute).toHaveBeenCalledWith({ tipo: 'ENTRADA', rawMaterialId: 'rm-1', cantidad: 100, motivo: 'Compra', usuarioId: 'user-1' }, undefined);
     expect(res.status).toHaveBeenCalledWith(201);
   });
 

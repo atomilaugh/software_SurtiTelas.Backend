@@ -19,12 +19,13 @@ export interface MovementFilters {
   hasta?: string;
   page?: number;
   limit?: number;
+  cursor?: string;
   sort?: 'fecha' | 'cantidad' | 'tipo';
   order?: 'asc' | 'desc';
 }
 
 export interface InventoryMovementRepository {
-  list(filters?: MovementFilters): Promise<{ data: InventoryMovement[]; meta: { total: number; page: number; limit: number } }>;
+  list(filters?: MovementFilters): Promise<{ data: InventoryMovement[]; meta: { total: number; page?: number; limit: number; nextCursor?: string } }>;
   getById(id: string): Promise<InventoryMovement | null>;
   create(input: CreateMovementInput): Promise<InventoryMovement>;
   delete(id: string): Promise<void>;

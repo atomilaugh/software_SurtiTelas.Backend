@@ -24,14 +24,19 @@ export function buildPaginationMeta(
   page: number,
   limit: number,
   baseUrl: string,
-  queryParams: Record<string, string | undefined> = {}
+  queryParams: Record<string, string | undefined> = {},
+  nextCursor?: string
 ): PaginationMeta {
   const totalPages = Math.max(1, Math.ceil(totalRecords / limit));
   const safePage = Math.min(page, totalPages);
 
-  const buildUrl = (targetPage: number) => {
+  const buildUrl = (targetPage: number, cursor?: string) => {
     const params = new URLSearchParams();
-    params.set('page', String(targetPage));
+    if (cursor) {
+      params.set('cursor', cursor);
+    } else {
+      params.set('page', String(targetPage));
+    }
     params.set('limit', String(limit));
     Object.entries(queryParams).forEach(([key, value]) => {
       if (value !== undefined && value !== '') params.set(key, value);
@@ -39,17 +44,27 @@ export function buildPaginationMeta(
     return `${baseUrl}?${params.toString()}`;
   };
 
+  const links: PaginationLinks = {
+    self: buildUrl(safePage),
+    first: buildUrl(1),
+    last: buildUrl(totalPages),
+  };
+
+  if (nextCursor) {
+    links.next = buildUrl(1, nextCursor);
+  } else if (safePage < totalPages) {
+    links.next = buildUrl(safePage + 1);
+  }
+
+  if (safePage > 1) {
+    links.prev = buildUrl(safePage - 1);
+  }
+
   return {
     totalRecords,
     page: safePage,
     limit,
     totalPages,
-    links: {
-      self: buildUrl(safePage),
-      first: buildUrl(1),
-      last: buildUrl(totalPages),
-      ...(safePage < totalPages ? { next: buildUrl(safePage + 1) } : {}),
-      ...(safePage > 1 ? { prev: buildUrl(safePage - 1) } : {}),
-    },
+    links,
   };
 }

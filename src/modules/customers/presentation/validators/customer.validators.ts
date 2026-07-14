@@ -27,6 +27,7 @@ export const CustomerFiltersSchema = z.object({
   estado: z.enum(['ACTIVO', 'INACTIVO']).optional(),
   page: z.coerce.number().int().positive().optional(),
   limit: z.coerce.number().int().positive().max(100).optional(),
+  cursor: z.string().optional(),
   sort: z.enum(['nombre', 'ciudad', 'createdAt']).optional(),
   order: z.enum(['asc', 'desc']).optional(),
 });

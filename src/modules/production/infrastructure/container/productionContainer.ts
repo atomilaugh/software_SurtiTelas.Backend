@@ -1,4 +1,5 @@
 import { prisma } from '../../../../config/database';
+import { eventBus } from '../../../../shared/infrastructure/eventBus';
 import { PrismaWorkshopRepository } from '../repositories/PrismaWorkshopRepository';
 import { PrismaProductionOrderRepository } from '../repositories/PrismaProductionOrderRepository';
 import {
@@ -21,7 +22,7 @@ export const productionUseCases = {
   createProductionOrder: new CreateProductionOrder(productionOrderRepository),
   assignToWorkshop: new AssignToWorkshop(productionOrderRepository),
   updateProgress: new UpdateProgress(productionOrderRepository),
-  completeProduction: new CompleteProduction(productionOrderRepository),
+  completeProduction: new CompleteProduction(productionOrderRepository, eventBus),
   getProductionOrders: new GetProductionOrders(productionOrderRepository),
   getProductionAlerts: new GetProductionAlerts(productionOrderRepository),
 };

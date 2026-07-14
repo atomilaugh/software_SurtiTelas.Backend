@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { errorHandler } from '@/shared/presentation/http/errorHandler';
-import { AppError, BadRequestError, NotFoundError, ForbiddenError } from '@/shared/domain/errors';
+import { BadRequestError, NotFoundError, ForbiddenError } from '@/shared/domain/errors';
 
 describe('errorHandler', () => {
   it('should handle AppError with correct status and code', async () => {

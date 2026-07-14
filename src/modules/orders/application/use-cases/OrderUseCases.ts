@@ -4,7 +4,10 @@ import type { ProductRepository } from '../../../catalog/domain/repositories/Pro
 import type { OrderFilters, OrderRepository, CreateOrderInput } from '../../domain/repositories/OrderRepository';
 import type { Order, OrderStatus } from '../../domain/entities/Order';
 import type { EventBus } from '../../../../shared/application/events';
-import { PrismaClient } from '@prisma/client';
+import type { InventoryMovementRepository } from '../../../stock/domain/repositories/InventoryMovementRepository';
+import { PrismaClient, StockStatus } from '@prisma/client';
+import { computeStockStatus } from '../../../catalog/domain/entities/Product';
+import { STOCK_TO_DB } from '../../../catalog/infrastructure/mappers/ProductMapper';
 import {
   OrderCreatedEvent,
   OrderStatusUpdatedEvent,
@@ -20,9 +23,10 @@ export class CreateOrder {
     private readonly productRepo: ProductRepository,
     private readonly eventBus?: EventBus,
     private readonly prisma?: PrismaClient,
+    private readonly movementRepo?: InventoryMovementRepository,
   ) {}
 
-  async execute(input: CreateOrderInput) {
+  async execute(input: CreateOrderInput, requestId?: string) {
     const customer = await this.customerRepo.getById(input.clienteId);
     if (!customer) throw new NotFoundError('Cliente no encontrado');
 
@@ -32,14 +36,15 @@ export class CreateOrder {
     }
 
     const stockItems: { productId: string; productRef: string; cantidad: number }[] = [];
-    const productUpdates: { ref: string; cantidadStock: number }[] = [];
+    const productUpdates: { ref: string; cantidadStock: number; stockStatus: StockStatus }[] = [];
 
     for (const item of input.itemsList) {
       if (item.productId) {
         const product = await this.productRepo.getById(item.productId);
         if (product) {
           const newStock = Math.max(0, product.cantidadStock - item.cantidad);
-          productUpdates.push({ ref: product.ref!, cantidadStock: newStock });
+          const newStockStatus = computeStockStatus(newStock);
+          productUpdates.push({ ref: product.ref!, cantidadStock: newStock, stockStatus: STOCK_TO_DB[newStockStatus] });
           stockItems.push({ productId: item.productId, productRef: product.ref!, cantidad: item.cantidad });
         }
       }
@@ -51,7 +56,20 @@ export class CreateOrder {
       for (const update of productUpdates) {
         await this.productRepo.update(update.ref, { cantidadStock: update.cantidadStock });
       }
-      this.emitEvents(order, total, stockItems);
+      if (this.movementRepo) {
+        for (const item of input.itemsList) {
+          if (item.productId) {
+            await this.movementRepo.create({
+              tipo: 'SALIDA',
+              productId: item.productId,
+              cantidad: item.cantidad,
+              motivo: `Pedido ${order.numero || order.id}`,
+              usuarioId: input.asesorId,
+            });
+          }
+        }
+      }
+      this.emitEvents(order, total, stockItems, requestId);
       return order;
     }
 
@@ -66,24 +84,38 @@ export class CreateOrder {
       for (const update of productUpdates) {
         await tx.product.update({
           where: { ref: update.ref },
-          data: { cantidadStock: update.cantidadStock },
+          data: { cantidadStock: update.cantidadStock, stockStatus: update.stockStatus },
         });
+      }
+
+      for (const item of input.itemsList) {
+        if (item.productId) {
+          await tx.inventoryMovement.create({
+            data: {
+              tipo: 'SALIDA',
+              productId: item.productId,
+              cantidad: item.cantidad,
+              motivo: `Pedido ${order.numero || order.id}`,
+              usuarioId: input.asesorId,
+            },
+          });
+        }
       }
 
       return order;
     });
 
-    this.emitEvents(result, total, stockItems);
+    this.emitEvents(result, total, stockItems, requestId);
     return result;
   }
 
-  private emitEvents(order: Order, total: number, stockItems: { productId: string; productRef: string; cantidad: number }[]) {
+  private emitEvents(order: Order, total: number, stockItems: { productId: string; productRef: string; cantidad: number }[], requestId?: string) {
     if (!this.eventBus) return;
     this.eventBus.publish(
       new StockReservedEvent({
         orderId: order.id,
         items: stockItems,
-      })
+      }, requestId)
     );
     this.eventBus.publish(
       new OrderCreatedEvent({
@@ -95,7 +127,7 @@ export class CreateOrder {
         asesorNombre: order.asesor,
         total,
         itemsCount: order.items,
-      })
+      }, requestId)
     );
   }
 }
@@ -122,7 +154,7 @@ export class UpdateOrderStatus {
     private readonly eventBus?: EventBus,
   ) {}
 
-  async execute(id: string, estado: OrderStatus) {
+  async execute(id: string, estado: OrderStatus, requestId?: string) {
     const existing = await this.repo.getById(id);
     if (!existing) throw new NotFoundError('Pedido no encontrado');
 
@@ -140,7 +172,7 @@ export class UpdateOrderStatus {
           clienteNombre: updated.cliente,
           asesorId: updated.asesor,
           asesorNombre: updated.asesor,
-        })
+        }, requestId)
       );
 
       if (estado === 'Entregado') {
@@ -150,7 +182,7 @@ export class UpdateOrderStatus {
             clienteId: updated.cliente,
             clienteNombre: updated.cliente,
             total: updated.total,
-          })
+          }, requestId)
         );
       }
 
@@ -167,7 +199,7 @@ export class UpdateOrderStatus {
             clienteNombre: updated.cliente,
             total: updated.total,
             items,
-          })
+          }, requestId)
         );
       }
     }

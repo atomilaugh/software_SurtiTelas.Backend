@@ -36,12 +36,14 @@ export const RegisterMovementSchema = z.object({
 
 export const MovementFiltersSchema = z.object({
   tipo: z.enum(['ENTRADA', 'SALIDA', 'AJUSTE']).optional(),
+  productId: z.string().optional(),
   rawMaterialId: z.string().optional(),
   usuarioId: z.string().optional(),
   desde: z.string().optional(),
   hasta: z.string().optional(),
   page: z.coerce.number().int().positive().optional(),
   limit: z.coerce.number().int().positive().max(100).optional(),
+  cursor: z.string().optional(),
   sort: z.enum(['fecha', 'cantidad', 'tipo']).optional(),
   order: z.enum(['asc', 'desc']).optional(),
 });

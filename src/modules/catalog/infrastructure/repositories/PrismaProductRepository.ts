@@ -12,7 +12,7 @@ import { toCreateInput, toProductData, toUpdateInput } from '../mappers/ProductM
 export class PrismaProductRepository implements ProductRepository {
   constructor(private readonly prisma: PrismaClient) {}
 
-  async list(filters: ProductFilters = {}): Promise<{ data: Product[]; meta: { total: number; page: number; limit: number } }> {
+  async list(filters: ProductFilters = {}): Promise<{ data: Product[]; meta: { total: number; page?: number; limit: number; nextCursor?: string } }> {
     const where: Prisma.ProductWhereInput = { deletedAt: null };
     if (filters.search) {
       where.OR = [
@@ -24,13 +24,39 @@ export class PrismaProductRepository implements ProductRepository {
     if (filters.publicado !== undefined) where.publicado = filters.publicado;
     if (filters.destacado !== undefined) where.destacado = filters.destacado;
 
-    const page = filters.page ?? 1;
     const limit = filters.limit ?? 50;
     const sort = filters.sort ?? 'createdAt';
     const order = filters.order ?? 'desc';
+    const orderBy: Prisma.ProductOrderByWithRelationInput[] = [{ [sort]: order }, { id: order }];
 
-    const orderBy: Record<string, 'asc' | 'desc'> = { [sort]: order };
+    const cursorId = filters.cursor ? Buffer.from(filters.cursor, 'base64').toString('utf-8') : undefined;
 
+    if (cursorId) {
+      const cursorWhere: Prisma.ProductWhereInput = {
+        ...where,
+        OR: [
+          { id: order === 'asc' ? { gt: cursorId } : { lt: cursorId } },
+        ],
+      };
+
+      const rows = await this.prisma.product.findMany({
+        where: cursorWhere,
+        include: { categoria: true },
+        orderBy,
+        take: limit + 1,
+      });
+
+      const hasMore = rows.length > limit;
+      const data = hasMore ? rows.slice(0, limit) : rows;
+      const nextCursor = hasMore && data.length ? Buffer.from(data[data.length - 1].id).toString('base64') : undefined;
+
+      return {
+        data: data.map((r) => new Product(toProductData(r))),
+        meta: { total: 0, page: 1, limit, nextCursor },
+      };
+    }
+
+    const page = filters.page ?? 1;
     const [rows, total] = await this.prisma.$transaction([
       this.prisma.product.findMany({
         where,

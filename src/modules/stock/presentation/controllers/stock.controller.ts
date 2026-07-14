@@ -67,7 +67,7 @@ export const updateRawMaterial = async (req: Request, res: Response) => {
 export const registerMovement = async (req: Request, res: Response) => {
   const input = parseDto(RegisterMovementSchema, req.body);
   const usuarioId = req.user!.id;
-  const movement = await stockUseCases.registerMovement.execute({ ...input, usuarioId });
+  const movement = await stockUseCases.registerMovement.execute({ ...input, usuarioId }, req.requestId);
   return created(res, movement, 'Movimiento registrado');
 };
 
@@ -76,10 +76,11 @@ export const listMovements = async (req: Request, res: Response) => {
   const result = await stockUseCases.getMovements.execute(filters);
   const meta = buildPaginationMeta(
     result.meta.total,
-    result.meta.page,
+    result.meta.page || 1,
     result.meta.limit,
     req.originalUrl,
-    { tipo: filters.tipo, rawMaterialId: filters.rawMaterialId, usuarioId: filters.usuarioId, desde: filters.desde, hasta: filters.hasta, sort: filters.sort, order: filters.order }
+    { tipo: filters.tipo, rawMaterialId: filters.rawMaterialId, usuarioId: filters.usuarioId, desde: filters.desde, hasta: filters.hasta, sort: filters.sort, order: filters.order, cursor: filters.cursor },
+    result.meta.nextCursor
   );
   return ok(res, { data: result.data, meta });
 };

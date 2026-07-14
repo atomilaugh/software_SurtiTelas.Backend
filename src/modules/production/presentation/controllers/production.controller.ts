@@ -71,7 +71,7 @@ export const updateProgress = async (req: Request, res: Response) => {
 };
 
 export const completeProduction = async (req: Request, res: Response) => {
-  const order = await productionUseCases.completeProduction.execute(req.params.id);
+  const order = await productionUseCases.completeProduction.execute(req.params.id, req.requestId);
   return ok(res, order, 'Producción completada');
 };
 

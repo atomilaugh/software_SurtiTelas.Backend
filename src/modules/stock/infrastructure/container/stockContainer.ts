@@ -1,4 +1,5 @@
 import { prisma } from '../../../../config/database';
+import { eventBus } from '../../../../shared/infrastructure/eventBus';
 import { PrismaSupplierRepository } from '../repositories/PrismaSupplierRepository';
 import { PrismaRawMaterialRepository } from '../repositories/PrismaRawMaterialRepository';
 import { PrismaInventoryMovementRepository } from '../repositories/PrismaInventoryMovementRepository';
@@ -25,7 +26,7 @@ export const stockUseCases = {
   createRawMaterial: new CreateRawMaterial(rawMaterialRepository),
   getRawMaterials: new GetRawMaterials(rawMaterialRepository),
   updateRawMaterial: new UpdateRawMaterial(rawMaterialRepository),
-  registerMovement: new RegisterMovement(rawMaterialRepository, movementRepository),
+  registerMovement: new RegisterMovement(rawMaterialRepository, movementRepository, eventBus),
   getMovements: new GetMovements(movementRepository),
   getStockAlerts: new GetStockAlerts(rawMaterialRepository),
 };

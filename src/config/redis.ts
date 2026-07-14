@@ -1,19 +1,25 @@
 import { createClient, RedisClientType } from 'redis';
+import { env } from './env';
+import { logger } from '../shared/infrastructure/logger';
 
 export const redisClient: RedisClientType = createClient({
-  url: process.env.REDIS_URL || 'redis://localhost:6379',
+  url: env.REDIS_URL,
 });
 
 redisClient.on('error', (err) => {
-  console.error('Redis Client Error', err);
+  logger.error('Redis Client Error', { error: err.message });
 });
 
 redisClient.on('connect', () => {
-  console.log('Redis connected');
+  logger.info('Redis connected');
 });
 
-redisClient.connect().catch((err) => {
-  console.error('Failed to connect to Redis:', err);
-});
+export async function connectRedis(): Promise<void> {
+  try {
+    await redisClient.connect();
+  } catch (err) {
+    logger.error('Failed to connect to Redis', { error: (err as Error).message });
+  }
+}
 
 export default redisClient;

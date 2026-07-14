@@ -17,12 +17,13 @@ export interface OrderFilters {
   hasta?: string;
   page?: number;
   limit?: number;
+  cursor?: string;
   sort?: 'fecha' | 'total' | 'estado';
   order?: 'asc' | 'desc';
 }
 
 export interface OrderRepository {
-  list(filters?: OrderFilters): Promise<{ data: Order[]; meta: { total: number; page: number; limit: number } }>;
+  list(filters?: OrderFilters): Promise<{ data: Order[]; meta: { total: number; page?: number; limit: number; nextCursor?: string } }>;
   getById(id: string): Promise<Order | null>;
   create(input: CreateOrderInput): Promise<Order>;
   updateStatus(id: string, estado: OrderStatus): Promise<Order>;

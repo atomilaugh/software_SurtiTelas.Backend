@@ -112,7 +112,7 @@ describe('production.controller', () => {
 
     await completeProduction(req, res);
 
-    expect(productionUseCases.completeProduction.execute).toHaveBeenCalledWith('1');
+    expect(productionUseCases.completeProduction.execute).toHaveBeenCalledWith('1', undefined);
   });
 
   it('getProductionAlerts should return production alerts', async () => {

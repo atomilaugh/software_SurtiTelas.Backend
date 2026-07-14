@@ -15,10 +15,11 @@ export const listCustomers = async (req: Request, res: Response) => {
   const result = await customerUseCases.getCustomers.execute(filters);
   const meta = buildPaginationMeta(
     result.meta.total,
-    result.meta.page,
+    result.meta.page || 1,
     result.meta.limit,
     req.originalUrl,
-    { search: filters.search, asesorId: filters.asesorId, estado: filters.estado, sort: filters.sort, order: filters.order }
+    { search: filters.search, asesorId: filters.asesorId, estado: filters.estado, sort: filters.sort, order: filters.order, cursor: filters.cursor },
+    result.meta.nextCursor
   );
   return ok(res, { data: result.data, meta });
 };

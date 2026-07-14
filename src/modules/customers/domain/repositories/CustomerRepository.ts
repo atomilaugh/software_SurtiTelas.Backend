@@ -32,12 +32,13 @@ export interface CustomerFilters {
   estado?: CustomerStatus;
   page?: number;
   limit?: number;
+  cursor?: string;
   sort?: 'nombre' | 'ciudad' | 'createdAt';
   order?: 'asc' | 'desc';
 }
 
 export interface CustomerRepository {
-  list(filters?: CustomerFilters): Promise<{ data: Customer[]; meta: { total: number; page: number; limit: number } }>;
+  list(filters?: CustomerFilters): Promise<{ data: Customer[]; meta: { total: number; page?: number; limit: number; nextCursor?: string } }>;
   getById(id: string): Promise<Customer | null>;
   create(input: CreateCustomerInput): Promise<Customer>;
   update(id: string, changes: UpdateCustomerInput): Promise<Customer>;

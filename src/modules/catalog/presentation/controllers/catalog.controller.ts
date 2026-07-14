@@ -16,10 +16,11 @@ export const listProducts = async (req: Request, res: Response) => {
   const result = await catalogUseCases.getProducts.execute(filters);
   const meta = buildPaginationMeta(
     result.meta.total,
-    result.meta.page,
+    result.meta.page || 1,
     result.meta.limit,
     req.originalUrl,
-    { search: filters.search, categoriaId: filters.categoriaId, publicado: String(filters.publicado), destacado: String(filters.destacado), sort: filters.sort, order: filters.order }
+    { search: filters.search, categoriaId: filters.categoriaId, publicado: String(filters.publicado), destacado: String(filters.destacado), sort: filters.sort, order: filters.order, cursor: filters.cursor },
+    result.meta.nextCursor
   );
   return ok(res, { data: result.data, meta });
 };

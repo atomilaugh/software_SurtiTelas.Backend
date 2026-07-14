@@ -16,7 +16,8 @@ export class OrderCreatedEvent implements DomainEvent {
       asesorNombre: string;
       total: number;
       itemsCount: number;
-    }
+    },
+    public readonly requestId?: string
   ) {}
 }
 
@@ -34,7 +35,8 @@ export class OrderStatusUpdatedEvent implements DomainEvent {
       clienteNombre: string;
       asesorId: string;
       asesorNombre: string;
-    }
+    },
+    public readonly requestId?: string
   ) {}
 }
 
@@ -46,7 +48,8 @@ export class StockReservedEvent implements DomainEvent {
     public readonly payload: {
       orderId: string;
       items: { productId: string; productRef: string; cantidad: number }[];
-    }
+    },
+    public readonly requestId?: string
   ) {}
 }
 
@@ -60,7 +63,8 @@ export class OrderDeliveredEvent implements DomainEvent {
       clienteId: string;
       clienteNombre: string;
       total: number;
-    }
+    },
+    public readonly requestId?: string
   ) {}
 }
 
@@ -75,7 +79,8 @@ export class OrderCanceledEvent implements DomainEvent {
       clienteNombre: string;
       total: number;
       items: { productId: string; productRef: string; cantidad: number }[];
-    }
+    },
+    public readonly requestId?: string
   ) {}
 }
 
@@ -89,7 +94,8 @@ export class StockBelowMinimumEvent implements DomainEvent {
       rawMaterialNombre: string;
       stockActual: number;
       stockMinimo: number;
-    }
+    },
+    public readonly requestId?: string
   ) {}
 }
 
@@ -103,6 +109,7 @@ export class ProductionCompletedEvent implements DomainEvent {
       referencia: string;
       cantidad: number;
       tallerId?: string;
-    }
+    },
+    public readonly requestId?: string
   ) {}
 }

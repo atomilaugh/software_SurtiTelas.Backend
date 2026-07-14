@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
 import { redisClient } from '../../../../config/redis';
+import { logger } from '../../../../shared/infrastructure/logger';
 
 export async function cacheMiddleware(ttlMs: number) {
   return async (req: Request, res: Response, next: NextFunction) => {
@@ -32,14 +33,20 @@ export async function clearCache(pattern?: string) {
   try {
     if (!redisClient.isReady) return;
 
-    if (!pattern) {
-      const keys = await redisClient.keys('cache:*');
-      if (keys.length) await redisClient.del(keys);
-      return;
+    const scanPattern = pattern ? `cache:*${pattern}*` : 'cache:*';
+    const keys: string[] = [];
+    let cursor = '0';
+
+    do {
+      const result = (await redisClient.sendCommand(['SCAN', cursor, 'MATCH', scanPattern, 'COUNT', '100'])) as [string, string[]];
+      cursor = result[0];
+      keys.push(...result[1]);
+    } while (cursor !== '0');
+
+    if (keys.length) {
+      await redisClient.del(keys);
     }
-    const keys = await redisClient.keys(`cache:*${pattern}*`);
-    if (keys.length) await redisClient.del(keys);
   } catch (error) {
-    console.error('Error clearing cache:', error);
+    logger.error('Error clearing cache', { error: (error as Error).message });
   }
 }

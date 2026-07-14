@@ -1,6 +1,19 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import request from 'supertest';
 import { createApp } from '@/config/app';
+
+vi.mock('@/shared/infrastructure/healthCheck', () => ({
+  getHealthStatus: vi.fn().mockResolvedValue({
+    status: 'healthy',
+    checks: {
+      database: { status: 'healthy', latencyMs: 1 },
+      redis: { status: 'healthy', latencyMs: 1 },
+      memory: { status: 'healthy', heapUsedMb: 100 },
+      eventLoop: { status: 'healthy', lagMs: 1 },
+    },
+    timestamp: new Date().toISOString(),
+  }),
+}));
 
 describe('Integration Tests', () => {
   const app = createApp();
@@ -11,7 +24,7 @@ describe('Integration Tests', () => {
 
       expect(response.status).toBe(200);
       expect(response.body.success).toBe(true);
-      expect(response.body.data.status).toBe('ok');
+      expect(response.body.data.status).toBe('healthy');
     });
   });
 

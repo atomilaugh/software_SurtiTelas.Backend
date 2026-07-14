@@ -55,7 +55,7 @@ jobs:
           DATABASE_URL: postgresql://surtitelas:surtitelas123@localhost:5432/surtitelas
 
       - name: Run migrations
-        run: npm run prisma:migrate
+        run: npm run prisma:deploy
         env:
           DATABASE_URL: postgresql://surtitelas:surtitelas123@localhost:5432/surtitelas
 
@@ -124,6 +124,9 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Build application
+        run: npm run build
+
       - name: Install Playwright browsers
         run: npx playwright install --with-deps chromium
 
@@ -133,7 +136,7 @@ jobs:
           DATABASE_URL: postgresql://surtitelas:surtitelas123@localhost:5432/surtitelas
 
       - name: Run migrations
-        run: npm run prisma:migrate
+        run: npm run prisma:deploy
         env:
           DATABASE_URL: postgresql://surtitelas:surtitelas123@localhost:5432/surtitelas
 

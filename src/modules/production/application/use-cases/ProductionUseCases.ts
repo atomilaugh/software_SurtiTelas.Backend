@@ -48,7 +48,7 @@ export class CompleteProduction {
     private readonly eventBus?: EventBus,
   ) {}
 
-  async execute(id: string) {
+  async execute(id: string, requestId?: string) {
     const order = await this.repo.complete(id);
     if (this.eventBus) {
       this.eventBus.publish(
@@ -57,7 +57,7 @@ export class CompleteProduction {
           referencia: order.referencia,
           cantidad: order.cantidad,
           tallerId: order.tallerId,
-        })
+        }, requestId)
       );
     }
     return order;

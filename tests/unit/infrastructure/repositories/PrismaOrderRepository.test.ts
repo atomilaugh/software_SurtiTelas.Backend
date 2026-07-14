@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { PrismaOrderRepository } from '@/modules/orders/infrastructure/repositories/PrismaOrderRepository';
 
 const mockPrisma = {
@@ -17,6 +17,10 @@ const mockPrisma = {
 const repo = new PrismaOrderRepository(mockPrisma as any);
 
 describe('PrismaOrderRepository', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
   const makeRow = (overrides = {}) => ({
     id: '1',
     numero: 'PED-000001',
@@ -45,6 +49,28 @@ describe('PrismaOrderRepository', () => {
     const result = await repo.list({ estado: 'Nuevo', page: 1, limit: 10 });
     expect(result.data).toHaveLength(1);
     expect(result.meta.total).toBe(1);
+  });
+
+  it('should list orders with cursor pagination', async () => {
+    const rows = Array.from({ length: 11 }, (_, i) => makeRow({ id: `id-${i}` }));
+    mockPrisma.order.findMany.mockResolvedValue(rows);
+
+    const result = await repo.list({ estado: 'Nuevo', limit: 10, order: 'asc', cursor: Buffer.from('id-0').toString('base64') });
+
+    expect(result.data).toHaveLength(10);
+    expect(result.meta.total).toBe(0);
+    expect(result.meta.nextCursor).toBeDefined();
+    expect(result.meta.nextCursor).toBe(Buffer.from('id-9').toString('base64'));
+    expect(mockPrisma.order.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          deletedAt: null,
+          estado: 'NUEVO',
+          OR: [{ id: { gt: 'id-0' } }],
+        }),
+        take: 11,
+      })
+    );
   });
 
   it('should get order by id', async () => {

@@ -43,6 +43,7 @@ export const ProductFiltersSchema = z.object({
   destacado: z.boolean().optional(),
   page: z.coerce.number().int().positive().optional(),
   limit: z.coerce.number().int().positive().max(100).optional(),
+  cursor: z.string().optional(),
   sort: z.enum(['nombre', 'precio', 'createdAt', 'cantidadStock']).optional(),
   order: z.enum(['asc', 'desc']).optional(),
 });

@@ -2,6 +2,7 @@ import { NextFunction, Request, Response } from 'express';
 import { Prisma } from '@prisma/client';
 import { ZodError } from 'zod';
 import { AppError, ValidationError } from '../../domain/errors';
+import { logger } from '../../infrastructure/logger';
 
 export const errorHandler = (
   err: unknown,
@@ -54,7 +55,7 @@ export const errorHandler = (
     return res.status(err.status).json({ success: false, error: err.code, message: err.message });
   }
 
-  console.error('[UnhandledError]', err);
+  logger.error('[UnhandledError]', { requestId: _req.requestId, error: (err as Error).message, stack: (err as Error).stack });
   return res
     .status(500)
     .json({ success: false, error: 'internal', message: 'Error interno del servidor' });

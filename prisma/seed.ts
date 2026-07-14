@@ -39,11 +39,12 @@ const ROLE_PERMISSIONS: Record<Role, string[]> = {
 async function main() {
   console.log('🌱 Sembrando base de datos SurtiTelas…');
 
-  await prisma.rolePermission.deleteMany();
-  await prisma.permission.deleteMany();
-
   for (const p of PERMISSIONS) {
-    await prisma.permission.create({ data: p });
+    await prisma.permission.upsert({
+      where: { code: p.code },
+      update: { description: p.description, module: p.module },
+      create: p,
+    });
   }
 
   for (const role of Object.keys(ROLE_PERMISSIONS) as Role[]) {
@@ -51,8 +52,10 @@ async function main() {
     for (const code of codes) {
       const permission = await prisma.permission.findUnique({ where: { code } });
       if (permission) {
-        await prisma.rolePermission.create({
-          data: { role, permissionId: permission.id },
+        await prisma.rolePermission.upsert({
+          where: { role_permissionId: { role, permissionId: permission.id } },
+          update: {},
+          create: { role, permissionId: permission.id },
         });
       }
     }
@@ -86,24 +89,37 @@ async function main() {
   for (const c of categories) {
     await prisma.category.upsert({
       where: { slug: c.slug },
-      update: {},
+      update: { nombre: c.nombre },
       create: c,
     });
   }
   console.log('✓ Categorías creadas');
 
   const camisetas = await prisma.category.findUnique({ where: { slug: 'camisetas' } });
-  const existingProduct = await prisma.product.findUnique({ where: { ref: 'REF-001' } });
-  if (camisetas && !existingProduct) {
-    await prisma.product.create({
-      data: {
+  if (camisetas) {
+    await prisma.product.upsert({
+      where: { ref: 'REF-001' },
+      update: {
+        nombre: 'Camiseta básica de algodón',
+        descripcion: 'Camiseta de algodón 100%',
+        categoriaId: camisetas.id,
+        precio: 25000,
+        cantidadStock: 120,
+        stockStatus: 'OK',
+        estado: 'ACTIVO',
+        tela: 'Algodón',
+        colores: ['Blanco', 'Negro'],
+        tallas: ['S', 'M', 'L', 'XL'],
+        publicado: true,
+        destacado: true,
+        nuevo: true,
+      },
+      create: {
         ref: 'REF-001',
         codigo: 'PROD-001',
         nombre: 'Camiseta básica de algodón',
         descripcion: 'Camiseta de algodón 100%',
         categoriaId: camisetas.id,
-        subcategoria: 'manga-corta',
-        marca: 'SurtiTelas',
         precio: 25000,
         cantidadStock: 120,
         stockStatus: 'OK',
@@ -118,28 +134,37 @@ async function main() {
       },
     });
   }
-  console.log('✓ Producto de ejemplo creado (REF-001)');
+  console.log('✓ Producto de ejemplo asegurado (REF-001)');
 
   const adminUser = await prisma.user.findUnique({ where: { email: adminEmail } });
   if (adminUser) {
-    const existingCustomer = await prisma.customer.findFirst({ where: { nit: '900123456-7' } });
-    if (!existingCustomer) {
-      await prisma.customer.create({
-        data: {
-          nombre: 'Juan Pérez',
-          ciudad: 'Bogotá',
-          telefono: '3001234567',
-          nit: '900123456-7',
-          asesorId: adminUser.id,
-          cupoTotal: 1000000,
-          cupoUsado: 0,
-          deudaVencida: 0,
-          isTrustedCustomer: true,
-          estado: 'ACTIVO',
-        },
-      });
-      console.log('✓ Cliente demo creado (Juan Pérez)');
-    }
+    await prisma.customer.upsert({
+      where: { nit: '900123456-7' },
+      update: {
+        nombre: 'Juan Pérez',
+        ciudad: 'Bogotá',
+        telefono: '3001234567',
+        asesorId: adminUser.id,
+        cupoTotal: 1000000,
+        cupoUsado: 0,
+        deudaVencida: 0,
+        isTrustedCustomer: true,
+        estado: 'ACTIVO',
+      },
+      create: {
+        nombre: 'Juan Pérez',
+        ciudad: 'Bogotá',
+        telefono: '3001234567',
+        nit: '900123456-7',
+        asesorId: adminUser.id,
+        cupoTotal: 1000000,
+        cupoUsado: 0,
+        deudaVencida: 0,
+        isTrustedCustomer: true,
+        estado: 'ACTIVO',
+      },
+    });
+    console.log('✓ Cliente demo asegurado (Juan Pérez)');
   }
 
   console.log('🎉 Seed completado');

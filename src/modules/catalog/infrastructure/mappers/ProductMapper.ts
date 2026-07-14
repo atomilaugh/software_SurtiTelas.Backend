@@ -13,6 +13,8 @@ const DB_TO_STOCK: Record<StockStatus, ProductStockStatus> = {
   AGOTADO: 'Agotado',
 };
 
+export { STOCK_TO_DB, DB_TO_STOCK };
+
 const STATUS_TO_DB: Record<'Activo' | 'Inactivo', ProductStatus> = {
   Activo: 'ACTIVO',
   Inactivo: 'INACTIVO',

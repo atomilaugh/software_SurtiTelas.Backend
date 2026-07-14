@@ -13,7 +13,7 @@ const include = {
 export class PrismaOrderRepository implements OrderRepository {
   constructor(private readonly prisma: PrismaClient) {}
 
-  async list(filters: OrderFilters = {}): Promise<{ data: Order[]; meta: { total: number; page: number; limit: number } }> {
+  async list(filters: OrderFilters = {}): Promise<{ data: Order[]; meta: { total: number; page?: number; limit: number; nextCursor?: string } }> {
     const where: Prisma.OrderWhereInput = { deletedAt: null };
     if (filters.estado) where.estado = orderStatusToDb(filters.estado);
     if (filters.clienteId) where.clienteId = filters.clienteId;
@@ -24,18 +24,44 @@ export class PrismaOrderRepository implements OrderRepository {
       if (filters.hasta) where.fecha.lte = new Date(filters.hasta);
     }
 
-    const page = filters.page ?? 1;
     const limit = filters.limit ?? 50;
     const sort = filters.sort ?? 'fecha';
     const order = filters.order ?? 'desc';
+    const orderBy: Prisma.OrderOrderByWithRelationInput[] = [{ [sort]: order }, { id: order }];
 
-    const orderBy: Record<string, 'asc' | 'desc'> = { [sort]: order };
+    const cursorId = filters.cursor ? Buffer.from(filters.cursor, 'base64').toString('utf-8') : undefined;
 
+    if (cursorId) {
+      const cursorWhere: Prisma.OrderWhereInput = {
+        ...where,
+        OR: [
+          { id: order === 'asc' ? { gt: cursorId } : { lt: cursorId } },
+        ],
+      };
+
+      const rows = await this.prisma.order.findMany({
+        where: cursorWhere,
+        include,
+        orderBy,
+        take: limit + 1,
+      });
+
+      const hasMore = rows.length > limit;
+      const data = hasMore ? rows.slice(0, limit) : rows;
+      const nextCursor = hasMore && data.length ? Buffer.from(data[data.length - 1].id).toString('base64') : undefined;
+
+      return {
+        data: data.map((r) => new Order(toOrderData(r))),
+        meta: { total: 0, page: 1, limit, nextCursor },
+      };
+    }
+
+    const page = filters.page ?? 1;
     const [rows, total] = await this.prisma.$transaction([
       this.prisma.order.findMany({
         where,
         include,
-        orderBy: orderBy as Prisma.OrderOrderByWithRelationInput,
+        orderBy,
         skip: (page - 1) * limit,
         take: limit,
       }),

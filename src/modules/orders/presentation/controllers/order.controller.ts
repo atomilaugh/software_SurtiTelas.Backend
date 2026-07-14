@@ -4,6 +4,7 @@ import { created, ok } from '../../../../shared/presentation/http/HttpResponse';
 import { buildPaginationMeta } from '../../../../shared/presentation/http/PaginatedResponse';
 import { parseDto } from '../../../../shared/presentation/http/validate';
 import { orderUseCases } from '../../infrastructure/container/orderContainer';
+import { canView, canUpdateStatus } from '../../application/policies/orderPolicy';
 import { AssignDomiciliarioSchema, CreateOrderSchema, OrderFiltersSchema, UpdateOrderStatusSchema } from '../validators/order.validators';
 
 export const getOrders = async (req: Request, res: Response) => {
@@ -14,12 +15,14 @@ export const getOrders = async (req: Request, res: Response) => {
     filters.clienteId = req.user.id;
   }
   const result = await orderUseCases.getOrders.execute(filters);
+  const page = result.meta.page ?? 1;
   const meta = buildPaginationMeta(
     result.meta.total,
-    result.meta.page,
+    page,
     result.meta.limit,
     req.originalUrl,
-    { estado: filters.estado, clienteId: filters.clienteId, asesorId: filters.asesorId, desde: filters.desde, hasta: filters.hasta, sort: filters.sort, order: filters.order }
+    { estado: filters.estado, clienteId: filters.clienteId, asesorId: filters.asesorId, desde: filters.desde, hasta: filters.hasta, sort: filters.sort, order: filters.order, cursor: filters.cursor },
+    result.meta.nextCursor
   );
   return ok(res, { data: result.data, meta });
 };
@@ -29,7 +32,7 @@ export const getOrdersMe = async (req: Request, res: Response) => {
   const result = await orderUseCases.getOrders.execute(filters);
   const meta = buildPaginationMeta(
     result.meta.total,
-    result.meta.page,
+    result.meta.page || 1,
     result.meta.limit,
     req.originalUrl
   );
@@ -38,7 +41,7 @@ export const getOrdersMe = async (req: Request, res: Response) => {
 
 export const getOrderById = async (req: Request, res: Response) => {
   const order = await orderUseCases.getOrderById.execute(req.params.id);
-  if (req.user?.role !== 'ADMIN' && order.asesor !== req.user?.nombre && order.cliente !== req.user?.nombre) {
+  if (!canView(order, req.user!)) {
     throw new ForbiddenError('No tienes acceso a este pedido');
   }
   return ok(res, order);
@@ -50,17 +53,17 @@ export const createOrder = async (req: Request, res: Response) => {
   if (!asesorId) {
     throw new BadRequestError('Se requiere asesorId para crear el pedido');
   }
-  const order = await orderUseCases.createOrder.execute({ ...input, asesorId });
+  const order = await orderUseCases.createOrder.execute({ ...input, asesorId }, req.requestId);
   return created(res, order, 'Pedido creado');
 };
 
 export const updateOrderStatus = async (req: Request, res: Response) => {
   const { estado } = parseDto(UpdateOrderStatusSchema, req.body);
   const existing = await orderUseCases.getOrderById.execute(req.params.id);
-  if (req.user?.role !== 'ADMIN' && existing.asesor !== req.user?.nombre) {
+  if (!canUpdateStatus(existing, req.user!)) {
     throw new ForbiddenError('No tienes acceso a este pedido');
   }
-  const order = await orderUseCases.updateOrderStatus.execute(req.params.id, estado);
+  const order = await orderUseCases.updateOrderStatus.execute(req.params.id, estado, req.requestId);
   return ok(res, order, 'Estado de pedido actualizado');
 };
 

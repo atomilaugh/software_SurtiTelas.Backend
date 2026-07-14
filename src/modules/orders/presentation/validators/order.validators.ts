@@ -41,6 +41,7 @@ export const OrderFiltersSchema = z.object({
   hasta: z.string().optional(),
   page: z.coerce.number().int().positive().optional(),
   limit: z.coerce.number().int().positive().max(100).optional(),
+  cursor: z.string().optional(),
   sort: z.enum(['fecha', 'total', 'estado']).optional(),
   order: z.enum(['asc', 'desc']).optional(),
 });

@@ -17,12 +17,13 @@ export interface ProductFilters {
   destacado?: boolean;
   page?: number;
   limit?: number;
+  cursor?: string;
   sort?: 'nombre' | 'precio' | 'createdAt' | 'cantidadStock';
   order?: 'asc' | 'desc';
 }
 
 export interface ProductRepository {
-  list(filters?: ProductFilters): Promise<{ data: Product[]; meta: { total: number; page: number; limit: number } }>;
+  list(filters?: ProductFilters): Promise<{ data: Product[]; meta: { total: number; page?: number; limit: number; nextCursor?: string } }>;
   getById(id: string): Promise<Product | null>;
   getByRef(ref: string): Promise<Product | null>;
   create(input: CreateProductInput): Promise<Product>;
