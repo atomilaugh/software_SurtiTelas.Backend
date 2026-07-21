@@ -12,7 +12,7 @@ import { toRawMaterialData } from '../mappers/RawMaterialMapper';
 export class PrismaRawMaterialRepository implements RawMaterialRepository {
   constructor(private readonly prisma: PrismaClient) {}
 
-  async list(filters: RawMaterialFilters = {}): Promise<{ data: RawMaterial[]; meta: { total: number; page: number; limit: number } }> {
+  async list(filters: RawMaterialFilters = {}): Promise<{ data: RawMaterial[]; meta: { total: number; page?: number; limit: number; nextCursor?: string } }> {
     const where: Prisma.RawMaterialWhereInput = { deletedAt: null };
     if (filters.search) {
       where.OR = [
@@ -22,17 +22,50 @@ export class PrismaRawMaterialRepository implements RawMaterialRepository {
     }
     if (filters.proveedorId) where.proveedorId = filters.proveedorId;
 
-    const page = filters.page ?? 1;
     const limit = filters.limit ?? 50;
     const sort = filters.sort ?? 'nombre';
     const order = filters.order ?? 'asc';
+    const orderBy: Prisma.RawMaterialOrderByWithRelationInput[] = [{ [sort]: order }, { id: order }];
 
-    const orderBy: Record<string, 'asc' | 'desc'> = { [sort]: order };
+    const cursorId = filters.cursor ? Buffer.from(filters.cursor, 'base64').toString('utf-8') : undefined;
 
+    if (cursorId) {
+      const cursorWhere: Prisma.RawMaterialWhereInput = {
+        ...where,
+        OR: [
+          { id: order === 'asc' ? { gt: cursorId } : { lt: cursorId } },
+        ],
+      };
+
+      const [rows, total] = await this.prisma.$transaction([
+        this.prisma.rawMaterial.findMany({
+          where: cursorWhere,
+          orderBy,
+          take: limit + 1,
+        }),
+        this.prisma.rawMaterial.count({ where }),
+      ]);
+
+      const hasMore = rows.length > limit;
+      const data = hasMore ? rows.slice(0, limit) : rows;
+      const nextCursor = hasMore && data.length ? Buffer.from(data[data.length - 1].id).toString('base64') : undefined;
+
+      let results = data.map((r) => new RawMaterial(toRawMaterialData(r)));
+      if (filters.necesitaReposicion) {
+        results = results.filter((r) => r.necesitaReposicion());
+      }
+
+      return {
+        data: results,
+        meta: { total, page: 1, limit, nextCursor },
+      };
+    }
+
+    const page = filters.page ?? 1;
     const [rows, total] = await this.prisma.$transaction([
       this.prisma.rawMaterial.findMany({
         where,
-        orderBy: orderBy as Prisma.RawMaterialOrderByWithRelationInput,
+        orderBy,
         skip: (page - 1) * limit,
         take: limit,
       }),

@@ -21,6 +21,7 @@ const mockRes = () => {
   const res: Partial<Response> = {
     status: vi.fn().mockReturnThis(),
     json: vi.fn().mockReturnThis(),
+    send: vi.fn().mockReturnThis(),
   };
   return res as Response;
 };
@@ -38,7 +39,7 @@ describe('catalog.controller', () => {
     expect(res.json).toHaveBeenCalled();
   });
 
-  it('getProduct should return product by ref', async () => {
+  it('getProduct should return product with HATEOAS links', async () => {
     const req = mockReq({ params: { ref: 'REF-001' } });
     const res = mockRes();
     const { catalogUseCases } = await import('@/modules/catalog/infrastructure/container/catalogContainer');
@@ -48,6 +49,9 @@ describe('catalog.controller', () => {
 
     expect(catalogUseCases.getProductByRef.execute).toHaveBeenCalledWith('REF-001');
     expect(res.json).toHaveBeenCalled();
+    const jsonCall = res.json.mock.calls[0][0];
+    expect(jsonCall.data).toHaveProperty('_links');
+    expect(jsonCall.data._links.self).toBe('/api/v1/catalog/products/REF-001');
   });
 
   it('createProduct should create product', async () => {
@@ -83,7 +87,7 @@ describe('catalog.controller', () => {
     await deleteProduct(req, res);
 
     expect(catalogUseCases.deleteProduct.execute).toHaveBeenCalledWith('REF-001');
-    expect(res.json).toHaveBeenCalled();
+    expect(res.status).toHaveBeenCalledWith(204);
   });
 
   it('publishProduct should publish product', async () => {

@@ -20,6 +20,16 @@ export async function ensureAdminExists() {
         estado: 'ACTIVO',
       },
     });
+  } else {
+    const passwordHash = await bcrypt.hash(password, 10);
+    await prisma.user.update({
+      where: { id: existing.id },
+      data: {
+        passwordHash,
+        failedLoginAttempts: 0,
+        lockedUntil: null,
+      },
+    });
   }
 }
 

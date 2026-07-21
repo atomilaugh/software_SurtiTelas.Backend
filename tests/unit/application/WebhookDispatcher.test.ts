@@ -27,7 +27,7 @@ describe('WebhookDispatcher', () => {
 
   it('should dispatch event to matching webhooks', async () => {
     const webhook = createMockSubscription();
-    mockRepo.list.mockResolvedValue([webhook]);
+    mockRepo.list.mockResolvedValue({ data: [webhook], meta: { total: 1, limit: 1000 } });
     (global.fetch as any).mockResolvedValue({ ok: true });
 
     const dispatcher = new WebhookDispatcher(mockRepo);
@@ -39,7 +39,7 @@ describe('WebhookDispatcher', () => {
 
     await dispatcher.dispatch(event);
 
-    expect(mockRepo.list).toHaveBeenCalledWith({ active: true });
+    expect(mockRepo.list).toHaveBeenCalledWith({ active: true, limit: 1000 });
     expect(global.fetch).toHaveBeenCalledWith(
       'https://example.com/webhook',
       expect.objectContaining({
@@ -54,7 +54,7 @@ describe('WebhookDispatcher', () => {
 
   it('should not dispatch to inactive webhooks', async () => {
     const webhook = createMockSubscription({ active: false });
-    mockRepo.list.mockResolvedValue([webhook]);
+    mockRepo.list.mockResolvedValue({ data: [webhook], meta: { total: 1, limit: 1000 } });
 
     const dispatcher = new WebhookDispatcher(mockRepo);
     const event: DomainEvent = {
@@ -70,7 +70,7 @@ describe('WebhookDispatcher', () => {
 
   it('should not dispatch when no webhooks match event type', async () => {
     const webhook = createMockSubscription({ events: ['order.delivered'] });
-    mockRepo.list.mockResolvedValue([webhook]);
+    mockRepo.list.mockResolvedValue({ data: [webhook], meta: { total: 1, limit: 1000 } });
 
     const dispatcher = new WebhookDispatcher(mockRepo);
     const event: DomainEvent = {

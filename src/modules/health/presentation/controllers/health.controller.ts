@@ -8,3 +8,7 @@ export const healthCheck = async (_req: Request, res: Response) => {
     uptime: process.uptime(),
   });
 };
+
+export const backupDatabase = async (_req: Request, res: Response) => {
+  res.status(501).send('Backups automáticos no implementados en este entorno');
+};

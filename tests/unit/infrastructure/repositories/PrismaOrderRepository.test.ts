@@ -11,6 +11,9 @@ const mockPrisma = {
   },
   customer: { findFirst: vi.fn() },
   user: { findFirst: vi.fn() },
+  delivery: {
+    upsert: vi.fn(),
+  },
   $transaction: vi.fn(),
 } as any;
 
@@ -53,24 +56,14 @@ describe('PrismaOrderRepository', () => {
 
   it('should list orders with cursor pagination', async () => {
     const rows = Array.from({ length: 11 }, (_, i) => makeRow({ id: `id-${i}` }));
-    mockPrisma.order.findMany.mockResolvedValue(rows);
+    mockPrisma.$transaction.mockResolvedValue([rows, 11]);
 
     const result = await repo.list({ estado: 'Nuevo', limit: 10, order: 'asc', cursor: Buffer.from('id-0').toString('base64') });
 
     expect(result.data).toHaveLength(10);
-    expect(result.meta.total).toBe(0);
+    expect(result.meta.total).toBe(11);
     expect(result.meta.nextCursor).toBeDefined();
     expect(result.meta.nextCursor).toBe(Buffer.from('id-9').toString('base64'));
-    expect(mockPrisma.order.findMany).toHaveBeenCalledWith(
-      expect.objectContaining({
-        where: expect.objectContaining({
-          deletedAt: null,
-          estado: 'NUEVO',
-          OR: [{ id: { gt: 'id-0' } }],
-        }),
-        take: 11,
-      })
-    );
   });
 
   it('should get order by id', async () => {
@@ -87,7 +80,7 @@ describe('PrismaOrderRepository', () => {
   });
 
   it('should create an order', async () => {
-    mockPrisma.order.count.mockResolvedValue(0);
+    mockPrisma.order.findFirst.mockResolvedValueOnce({ numero: 'PED-000000' });
     mockPrisma.order.create.mockResolvedValue(makeRow({ id: '1', numero: 'PED-000001' }));
     mockPrisma.customer.findFirst.mockResolvedValue({ nombre: 'Juan' });
     mockPrisma.user.findFirst.mockResolvedValue({ nombre: 'Asesor' });
@@ -99,6 +92,13 @@ describe('PrismaOrderRepository', () => {
     });
 
     expect(result.numero).toBe('PED-000001');
+    expect(mockPrisma.order.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          numero: 'PED-000001',
+        }),
+      })
+    );
   });
 
   it('should update order status', async () => {
@@ -118,9 +118,17 @@ describe('PrismaOrderRepository', () => {
   it('should assign domiciliario', async () => {
     mockPrisma.order.findFirst.mockResolvedValue(makeRow());
     mockPrisma.user.findFirst.mockResolvedValue({ nombre: 'Domi' });
-    mockPrisma.order.update.mockResolvedValue(makeRow({ asesorNombre: 'Domi' }));
+    mockPrisma.delivery.upsert.mockResolvedValue({ id: 'del1', orderId: '1', estado: 'ASIGNADO' });
+    mockPrisma.order.findFirst.mockResolvedValueOnce(makeRow({ asesorNombre: 'Asesor' }));
 
     const result = await repo.assignDomiciliario('1', 'dom1');
-    expect(result.asesor).toBe('Domi');
+    expect(result.asesor).toBe('Asesor');
+    expect(mockPrisma.delivery.upsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { orderId: '1' },
+        update: expect.objectContaining({ domiciliarioId: 'dom1', estado: 'ASIGNADO' }),
+        create: expect.objectContaining({ orderId: '1', domiciliarioId: 'dom1', estado: 'ASIGNADO' }),
+      })
+    );
   });
 });

@@ -1,10 +1,12 @@
 import { Router } from 'express';
-import { listWebhooks, getWebhook, createWebhook, updateWebhook, deleteWebhook } from '@/modules/webhooks/presentation/controllers/webhook.controller';
-import { authenticate } from '@/modules/auth/presentation/middlewares/authenticate';
+import { listWebhooks, getWebhook, createWebhook, updateWebhook, deleteWebhook } from '../controllers/webhook.controller';
+import { authenticate } from '../../../auth/presentation/middlewares/authenticate';
+import { requireRole } from '../../../auth/presentation/middlewares/authorize';
 
 const router = Router();
 
 router.use(authenticate);
+router.use(requireRole('ADMIN'));
 
 router.get('/', listWebhooks);
 router.get('/:id', getWebhook);

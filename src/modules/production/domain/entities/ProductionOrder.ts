@@ -15,6 +15,11 @@ export interface ProductionOrderData {
   colores: string[];
   curvaTallas?: Record<string, number>;
   notasTecnicas?: string;
+  pedidoNumero?: string;
+  pedidoCliente?: string;
+  pedidoPrioridad?: string;
+  pedidoItemNombre?: string;
+  pedidoTotal?: number;
 }
 
 export class ProductionOrder {
@@ -32,6 +37,11 @@ export class ProductionOrder {
   readonly colores: string[];
   readonly curvaTallas?: Record<string, number>;
   readonly notasTecnicas?: string;
+  readonly pedidoNumero?: string;
+  readonly pedidoCliente?: string;
+  readonly pedidoPrioridad?: string;
+  readonly pedidoItemNombre?: string;
+  readonly pedidoTotal?: number;
 
   constructor(data: ProductionOrderData) {
     ProductionOrder.validate(data);
@@ -49,6 +59,11 @@ export class ProductionOrder {
     this.colores = data.colores;
     this.curvaTallas = data.curvaTallas;
     this.notasTecnicas = data.notasTecnicas;
+    this.pedidoNumero = data.pedidoNumero;
+    this.pedidoCliente = data.pedidoCliente;
+    this.pedidoPrioridad = data.pedidoPrioridad;
+    this.pedidoItemNombre = data.pedidoItemNombre;
+    this.pedidoTotal = data.pedidoTotal;
   }
 
   static validate(data: ProductionOrderData): void {

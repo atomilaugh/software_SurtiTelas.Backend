@@ -23,7 +23,8 @@ export async function cacheMiddleware(ttlMs: number) {
       };
 
       next();
-    } catch {
+    } catch (error) {
+      logger.error('Cache middleware error, continuing without cache', { error: (error as Error).message });
       next();
     }
   };

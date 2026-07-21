@@ -1,4 +1,4 @@
-import { Role, UserStatus } from '@prisma/client';
+import { Role, EstadoUsuario } from '@prisma/client';
 
 export interface PublicUser {
   id: string;
@@ -6,6 +6,7 @@ export interface PublicUser {
   nombre: string;
   telefono?: string | null;
   role: Role;
-  estado: UserStatus;
+  estado: EstadoUsuario;
   createdAt: Date;
+  permissions?: string[];
 }

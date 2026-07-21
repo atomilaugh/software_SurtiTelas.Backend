@@ -44,6 +44,7 @@ export const ProductionOrderFiltersSchema = z.object({
   pedidoId: z.string().optional(),
   page: z.coerce.number().int().positive().optional(),
   limit: z.coerce.number().int().positive().max(100).optional(),
+  cursor: z.string().optional(),
   sort: z.enum(['fechaInicio', 'avance', 'estado']).optional(),
   order: z.enum(['asc', 'desc']).optional(),
 });
@@ -53,6 +54,17 @@ export const WorkshopFiltersSchema = z.object({
   estado: z.enum(['ACTIVO', 'INACTIVO']).optional(),
   page: z.coerce.number().int().positive().optional(),
   limit: z.coerce.number().int().positive().max(100).optional(),
+  cursor: z.string().optional(),
   sort: z.enum(['nombre', 'ciudad', 'capacidad']).optional(),
   order: z.enum(['asc', 'desc']).optional(),
 });
+
+export const AssignToWorkshopSchema = z.object({
+  tallerId: z.string().min(1, 'El taller es obligatorio'),
+});
+
+export const UpdateProgressSchema = z.object({
+  avance: z.number().int().min(0, 'El avance mínimo es 0').max(100, 'El avance máximo es 100'),
+});
+
+export const CompleteProductionSchema = z.object({});

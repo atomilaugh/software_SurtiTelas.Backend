@@ -17,10 +17,13 @@ export interface UpdateWebhookInput {
 export interface WebhookFilters {
   usuarioId?: string;
   active?: boolean;
+  page?: number;
+  limit?: number;
+  cursor?: string;
 }
 
 export interface WebhookSubscriptionRepository {
-  list(filters?: WebhookFilters): Promise<WebhookSubscription[]>;
+  list(filters?: WebhookFilters): Promise<{ data: WebhookSubscription[]; meta: { total: number; page?: number; limit: number; nextCursor?: string } }>;
   getById(id: string): Promise<WebhookSubscription | null>;
   create(input: CreateWebhookInput): Promise<WebhookSubscription>;
   update(id: string, changes: UpdateWebhookInput): Promise<WebhookSubscription>;

@@ -12,30 +12,76 @@ import { productionStatusToDb, toProductionOrderData } from '../mappers/Producti
 const include = {
   taller: true,
   operario: true,
+  pedido: {
+    select: {
+      id: true,
+      numero: true,
+      clienteNombre: true,
+      prioridad: true,
+      total: true,
+      items: {
+        select: {
+          nombre: true,
+          precio: true,
+          cantidad: true,
+        },
+        take: 1,
+      },
+    },
+  },
 } satisfies Prisma.ProductionOrderInclude;
 
 export class PrismaProductionOrderRepository implements ProductionOrderRepository {
   constructor(private readonly prisma: PrismaClient) {}
 
-  async list(filters: ProductionOrderFilters = {}): Promise<{ data: ProductionOrder[]; meta: { total: number; page: number; limit: number } }> {
+  async list(filters: ProductionOrderFilters = {}): Promise<{ data: ProductionOrder[]; meta: { total: number; page?: number; limit: number; nextCursor?: string } }> {
     const where: Prisma.ProductionOrderWhereInput = { deletedAt: null };
     if (filters.estado) where.estado = productionStatusToDb(filters.estado);
     if (filters.tallerId) where.tallerId = filters.tallerId;
     if (filters.operarioId) where.operarioId = filters.operarioId;
     if (filters.pedidoId) where.pedidoId = filters.pedidoId;
 
-    const page = filters.page ?? 1;
     const limit = filters.limit ?? 50;
     const sort = filters.sort ?? 'fechaInicio';
     const order = filters.order ?? 'desc';
+    const orderBy: Prisma.ProductionOrderOrderByWithRelationInput[] = [{ [sort]: order }, { id: order }];
 
-    const orderBy: Record<string, 'asc' | 'desc'> = { [sort]: order };
+    const cursorId = filters.cursor ? Buffer.from(filters.cursor, 'base64').toString('utf-8') : undefined;
 
+    if (cursorId) {
+      const cursorWhere: Prisma.ProductionOrderWhereInput = {
+        ...where,
+        OR: [
+          { id: order === 'asc' ? { gt: cursorId } : { lt: cursorId } },
+        ],
+      };
+
+      const [rows, total] = await this.prisma.$transaction([
+        this.prisma.productionOrder.findMany({
+          where: cursorWhere,
+          include,
+          orderBy,
+          take: limit + 1,
+        }),
+        this.prisma.productionOrder.count({ where }),
+      ]);
+
+      const hasMore = rows.length > limit;
+      const data = hasMore ? rows.slice(0, limit) : rows;
+      const nextCursor = hasMore && data.length ? Buffer.from(data[data.length - 1].id).toString('base64') : undefined;
+
+      return {
+        data: data.map((r) => new ProductionOrder(toProductionOrderData(r))),
+        meta: { total, page: 1, limit, nextCursor },
+      };
+    }
+
+    const page = filters.page ?? 1;
     const [rows, total] = await this.prisma.$transaction([
       this.prisma.productionOrder.findMany({
         where,
         include,
-        orderBy: orderBy as Prisma.ProductionOrderOrderByWithRelationInput,
+        orderBy,
         skip: (page - 1) * limit,
         take: limit,
       }),

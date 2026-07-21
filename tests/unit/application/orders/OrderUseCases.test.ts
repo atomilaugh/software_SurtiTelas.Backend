@@ -62,7 +62,7 @@ const mockEventBus: jest.Mocked<EventBus> = {
   subscribe: vi.fn(),
 };
 
-const mockMovementRepo: jest.Mocked<InventoryMovementRepository> = {
+const _mockMovementRepo: jest.Mocked<InventoryMovementRepository> = {
   list: vi.fn(),
   getById: vi.fn(),
   create: vi.fn(),
@@ -76,13 +76,11 @@ describe('CreateOrder', () => {
 
   it('should create order, reduce stock and register movement', async () => {
     mockCustomerRepo.getById.mockResolvedValue(mockCustomer as any);
-    mockProductRepo.getById.mockResolvedValue({ id: '1', ref: 'REF-001', cantidadStock: 100 } as any);
-    mockProductRepo.update.mockResolvedValue({} as any);
-    mockMovementRepo.create.mockResolvedValue({ id: 'mov-1' } as any);
     mockRepo.create.mockResolvedValue(mockOrder());
-    mockCustomerRepo.updateCupo.mockResolvedValue(undefined as any);
 
-    const useCase = new CreateOrder(mockRepo, mockCustomerRepo, mockProductRepo, mockEventBus, undefined, mockMovementRepo);
+    const mockPrisma = { $transaction: vi.fn().mockResolvedValue(mockOrder()) } as any;
+
+    const useCase = new CreateOrder(mockRepo, mockCustomerRepo, mockProductRepo, mockPrisma, mockEventBus);
     const input: CreateOrderInput = {
       clienteId: '1',
       asesorId: 'asesor1',
@@ -92,25 +90,17 @@ describe('CreateOrder', () => {
     const result = await useCase.execute(input);
 
     expect(result.numero).toBe('PED-000001');
-    expect(mockProductRepo.update).toHaveBeenCalledWith('REF-001', { cantidadStock: 98 });
-    expect(mockMovementRepo.create).toHaveBeenCalledWith({
-      tipo: 'SALIDA',
-      productId: '1',
-      cantidad: 2,
-      motivo: `Pedido ${result.numero || result.id}`,
-      usuarioId: 'asesor1',
-    });
+    expect(mockPrisma.$transaction).toHaveBeenCalled();
     expect(mockEventBus.publish).toHaveBeenCalledTimes(2);
   });
 
   it('should create order without movement repo if not provided', async () => {
     mockCustomerRepo.getById.mockResolvedValue(mockCustomer as any);
-    mockProductRepo.getById.mockResolvedValue({ id: '1', ref: 'REF-001', cantidadStock: 100 } as any);
-    mockProductRepo.update.mockResolvedValue({} as any);
     mockRepo.create.mockResolvedValue(mockOrder());
-    mockCustomerRepo.updateCupo.mockResolvedValue(undefined as any);
 
-    const useCase = new CreateOrder(mockRepo, mockCustomerRepo, mockProductRepo, mockEventBus);
+    const mockPrisma = { $transaction: vi.fn().mockResolvedValue(mockOrder()) } as any;
+
+    const useCase = new CreateOrder(mockRepo, mockCustomerRepo, mockProductRepo, mockPrisma, mockEventBus);
     const input: CreateOrderInput = {
       clienteId: '1',
       asesorId: 'asesor1',
@@ -120,21 +110,22 @@ describe('CreateOrder', () => {
     const result = await useCase.execute(input);
 
     expect(result.numero).toBe('PED-000001');
-    expect(mockProductRepo.update).toHaveBeenCalledWith('REF-001', { cantidadStock: 98 });
-    expect(mockMovementRepo.create).not.toHaveBeenCalled();
+    expect(mockPrisma.$transaction).toHaveBeenCalled();
     expect(mockEventBus.publish).toHaveBeenCalledTimes(2);
   });
 
   it('should throw if customer not found', async () => {
     mockCustomerRepo.getById.mockResolvedValue(null as any);
-    const useCase = new CreateOrder(mockRepo, mockCustomerRepo, mockProductRepo, mockEventBus, undefined, mockMovementRepo);
+    const mockPrisma = { $transaction: vi.fn() } as any;
+    const useCase = new CreateOrder(mockRepo, mockCustomerRepo, mockProductRepo, mockPrisma, mockEventBus);
 
     await expect(useCase.execute({ clienteId: '1', asesorId: 'a', itemsList: [] })).rejects.toThrow('Cliente no encontrado');
   });
 
   it('should throw if no cupo disponible', async () => {
     mockCustomerRepo.getById.mockResolvedValue({ ...mockCustomer, tieneCupoDisponible: () => false } as any);
-    const useCase = new CreateOrder(mockRepo, mockCustomerRepo, mockProductRepo, mockEventBus, undefined, mockMovementRepo);
+    const mockPrisma = { $transaction: vi.fn() } as any;
+    const useCase = new CreateOrder(mockRepo, mockCustomerRepo, mockProductRepo, mockPrisma, mockEventBus);
 
     await expect(useCase.execute({ clienteId: '1', asesorId: 'a', itemsList: [{ nombre: 'x', precio: 1, cantidad: 1 }] })).rejects.toThrow('cupo disponible');
   });

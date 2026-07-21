@@ -12,3 +12,4 @@ customerRouter.get('/:id', requirePermission('customers:read'), asyncHandler(con
 customerRouter.post('/', requirePermission('customers:create'), asyncHandler(controller.createCustomer));
 customerRouter.patch('/:id', requirePermission('customers:update'), asyncHandler(controller.updateCustomer));
 customerRouter.post('/:id/asesor', requirePermission('customers:update'), asyncHandler(controller.assignAsesor));
+customerRouter.patch('/:id/cupo', requirePermission('customers:update'), asyncHandler(controller.updateCupo));

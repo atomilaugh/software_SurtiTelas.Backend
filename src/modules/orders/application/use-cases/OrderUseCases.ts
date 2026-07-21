@@ -2,9 +2,8 @@ import { NotFoundError } from '../../../../shared/domain/errors';
 import type { CustomerRepository } from '../../../customers/domain/repositories/CustomerRepository';
 import type { ProductRepository } from '../../../catalog/domain/repositories/ProductRepository';
 import type { OrderFilters, OrderRepository, CreateOrderInput } from '../../domain/repositories/OrderRepository';
-import type { Order, OrderStatus } from '../../domain/entities/Order';
+import { Order, type OrderItem, type OrderPriority, type OrderStatus } from '../../domain/entities/Order';
 import type { EventBus } from '../../../../shared/application/events';
-import type { InventoryMovementRepository } from '../../../stock/domain/repositories/InventoryMovementRepository';
 import { PrismaClient, StockStatus } from '@prisma/client';
 import { computeStockStatus } from '../../../catalog/domain/entities/Product';
 import { STOCK_TO_DB } from '../../../catalog/infrastructure/mappers/ProductMapper';
@@ -21,16 +20,16 @@ export class CreateOrder {
     private readonly repo: OrderRepository,
     private readonly customerRepo: CustomerRepository,
     private readonly productRepo: ProductRepository,
+    private readonly prisma: PrismaClient,
     private readonly eventBus?: EventBus,
-    private readonly prisma?: PrismaClient,
-    private readonly movementRepo?: InventoryMovementRepository,
   ) {}
 
   async execute(input: CreateOrderInput, requestId?: string) {
     const customer = await this.customerRepo.getById(input.clienteId);
     if (!customer) throw new NotFoundError('Cliente no encontrado');
 
-    const total = input.itemsList.reduce((sum, item) => sum + item.precio * item.cantidad, 0);
+    const itemsList = input.itemsList ?? [];
+    const total = itemsList.reduce((sum, item) => sum + item.precio * item.cantidad, 0);
     if (!customer.tieneCupoDisponible(total)) {
       throw new Error('El cliente no tiene cupo disponible para este pedido');
     }
@@ -38,7 +37,7 @@ export class CreateOrder {
     const stockItems: { productId: string; productRef: string; cantidad: number }[] = [];
     const productUpdates: { ref: string; cantidadStock: number; stockStatus: StockStatus }[] = [];
 
-    for (const item of input.itemsList) {
+    for (const item of itemsList) {
       if (item.productId) {
         const product = await this.productRepo.getById(item.productId);
         if (product) {
@@ -50,31 +49,8 @@ export class CreateOrder {
       }
     }
 
-    if (!this.prisma) {
-      const order = await this.repo.create(input);
-      await this.customerRepo.updateCupo(customer.id!, customer.cupoUsado + total);
-      for (const update of productUpdates) {
-        await this.productRepo.update(update.ref, { cantidadStock: update.cantidadStock });
-      }
-      if (this.movementRepo) {
-        for (const item of input.itemsList) {
-          if (item.productId) {
-            await this.movementRepo.create({
-              tipo: 'SALIDA',
-              productId: item.productId,
-              cantidad: item.cantidad,
-              motivo: `Pedido ${order.numero || order.id}`,
-              usuarioId: input.asesorId,
-            });
-          }
-        }
-      }
-      this.emitEvents(order, total, stockItems, requestId);
-      return order;
-    }
-
     const result = await this.prisma.$transaction(async (tx) => {
-      const order = await this.repo.create(input);
+      const order = await this.repo.create({ ...input, itemsList });
       await tx.customer.update({
         where: { id: customer.id! },
         data: { cupoUsado: { increment: total } },
@@ -88,7 +64,7 @@ export class CreateOrder {
         });
       }
 
-      for (const item of input.itemsList) {
+      for (const item of itemsList) {
         if (item.productId) {
           await tx.inventoryMovement.create({
             data: {
@@ -181,13 +157,13 @@ export class UpdateOrderStatus {
             orderId: updated.id,
             clienteId: updated.cliente,
             clienteNombre: updated.cliente,
-            total: updated.total,
+            total: Number(updated.total),
           }, requestId)
         );
       }
 
       if (estado === 'Cancelado') {
-        const items = updated.itemsList.map((i) => ({
+        const items = (updated.itemsList ?? []).map((i) => ({
           productId: i.productId ?? '',
           productRef: i.productId ?? '',
           cantidad: i.cantidad,
@@ -197,7 +173,7 @@ export class UpdateOrderStatus {
             orderId: updated.id,
             clienteId: updated.cliente,
             clienteNombre: updated.cliente,
-            total: updated.total,
+            total: Number(updated.total),
             items,
           }, requestId)
         );
@@ -212,6 +188,24 @@ export class AssignDomiciliario {
   constructor(private readonly repo: OrderRepository) {}
   async execute(id: string, domiciliarioId: string) {
     const order = await this.repo.assignDomiciliario(id, domiciliarioId);
+    if (!order) throw new NotFoundError('Pedido no encontrado');
+    return order;
+  }
+}
+
+export class DeleteOrder {
+  constructor(private readonly repo: OrderRepository) {}
+  async execute(id: string) {
+    const existing = await this.repo.getById(id);
+    if (!existing) throw new NotFoundError('Pedido no encontrado');
+    await this.repo.softDelete(id);
+  }
+}
+
+export class UpdateOrderFull {
+  constructor(private readonly repo: OrderRepository) {}
+  async execute(id: string, changes: { clienteId?: string; asesorId?: string; prioridad?: OrderPriority; observaciones?: string; itemsList?: OrderItem[] }) {
+    const order = await this.repo.updateFull(id, changes);
     if (!order) throw new NotFoundError('Pedido no encontrado');
     return order;
   }

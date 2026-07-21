@@ -1,3 +1,4 @@
+import { randomBytes } from 'crypto';
 import type { WebhookFilters, WebhookSubscriptionRepository } from '../../domain/repositories/WebhookSubscriptionRepository';
 import { NotFoundError } from '../../../../shared/domain/errors';
 
@@ -20,7 +21,8 @@ export class GetWebhookById {
 export class CreateWebhook {
   constructor(private readonly repo: WebhookSubscriptionRepository) {}
   execute(input: { url: string; secret?: string; events: string[]; usuarioId?: string }) {
-    return this.repo.create(input);
+    const secret = input.secret || randomBytes(32).toString('hex');
+    return this.repo.create({ ...input, secret });
   }
 }
 

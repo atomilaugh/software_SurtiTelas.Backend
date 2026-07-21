@@ -33,15 +33,40 @@ describe('order.controller', () => {
     expect(orderUseCases.getOrders.execute).toHaveBeenCalledWith(expect.objectContaining({ asesorId: 'asesor-1', page: 1, limit: 10 }));
   });
 
-  it('getOrdersMe should call getOrders with clienteId filter', async () => {
-    const req = mockReq({ user: { id: 'cli-1', role: 'CLIENTE', nombre: 'Cliente' } });
+  it('getOrdersMe should call getOrders with clienteId filter and parsed query params', async () => {
+    const req = mockReq({ 
+      user: { id: 'cli-1', role: 'CLIENTE', nombre: 'Cliente' }, 
+      query: { page: 2, limit: 10, estado: 'Nuevo', sort: 'fecha', order: 'asc' } 
+    });
     const res = mockRes();
     const { orderUseCases } = await import('@/modules/orders/infrastructure/container/orderContainer');
-    (orderUseCases.getOrders.execute as any).mockResolvedValue({ data: [], meta: { total: 0, page: 1, limit: 10 } });
+    (orderUseCases.getOrders.execute as any).mockResolvedValue({ data: [], meta: { total: 0, page: 2, limit: 10 } });
 
     await getOrdersMe(req, res);
 
-    expect(orderUseCases.getOrders.execute).toHaveBeenCalledWith(expect.objectContaining({ clienteId: 'cli-1' }));
+    expect(orderUseCases.getOrders.execute).toHaveBeenCalledWith(expect.objectContaining({ 
+      clienteId: 'cli-1',
+      page: 2,
+      limit: 10,
+      estado: 'Nuevo',
+      sort: 'fecha',
+      order: 'asc'
+    }));
+  });
+
+  it('getOrderById should return order with HATEOAS links', async () => {
+    const req = mockReq({ user: { id: 'user-1', role: 'ADMIN', nombre: 'Admin' }, params: { id: '1' } });
+    const res = mockRes();
+    const { orderUseCases } = await import('@/modules/orders/infrastructure/container/orderContainer');
+    (orderUseCases.getOrderById.execute as any).mockResolvedValue({ id: '1', cliente: 'Cliente X', asesor: 'user-1' });
+
+    await getOrderById(req, res);
+
+    expect(orderUseCases.getOrderById.execute).toHaveBeenCalledWith('1');
+    expect(res.json).toHaveBeenCalled();
+    const jsonCall = res.json.mock.calls[0][0];
+    expect(jsonCall.data).toHaveProperty('_links');
+    expect(jsonCall.data._links.self).toBe('/api/v1/orders/1');
   });
 
   it('getOrderById should throw 403 if user is not owner or admin', async () => {

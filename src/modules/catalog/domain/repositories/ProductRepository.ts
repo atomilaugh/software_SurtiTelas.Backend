@@ -13,6 +13,7 @@ export interface UpdateProductInput extends Partial<ProductData> {
 export interface ProductFilters {
   search?: string;
   categoriaId?: string;
+  categoria?: string;
   publicado?: boolean;
   destacado?: boolean;
   page?: number;

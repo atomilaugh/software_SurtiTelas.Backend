@@ -43,5 +43,5 @@ export interface CustomerRepository {
   create(input: CreateCustomerInput): Promise<Customer>;
   update(id: string, changes: UpdateCustomerInput): Promise<Customer>;
   assignAsesor(id: string, asesorId: string): Promise<Customer>;
-  updateCupo(id: string, cupoUsado: number, deudaVencida?: number): Promise<Customer>;
+  updateCupo(id: string, cupoTotal?: number, cupoUsado?: number, deudaVencida?: number): Promise<Customer>;
 }

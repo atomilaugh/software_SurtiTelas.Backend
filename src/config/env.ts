@@ -15,6 +15,14 @@ const schema = z.object({
   EVENT_BUS: z.enum(['memory', 'redis']).default('memory'),
   LOG_LEVEL: z.enum(['debug', 'info', 'warn', 'error']).default('info'),
   METRICS_ALLOWED_IPS: z.string().default('127.0.0.1,::1'),
+  METRICS_SECRET: z.string().optional(),
+  SMTP_HOST: z.string().default('smtp.gmail.com'),
+  SMTP_PORT: z.coerce.number().default(465),
+  SMTP_SECURE: z.coerce.boolean().default(true),
+  SMTP_USER: z.string().email().default('danielmurilloruiz53@gmail.com'),
+  SMTP_PASS: z.string().optional().default(''),
+  SMTP_FROM_NAME: z.string().default('SurtiTelas'),
+  SMTP_FROM_EMAIL: z.string().email().default('danielmurilloruiz53@gmail.com'),
 });
 
 export const env = schema.parse(process.env);

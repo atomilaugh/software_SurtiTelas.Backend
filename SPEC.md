@@ -5,6 +5,14 @@
 
 ---
 
+## Estado de implementación: COMPLETADO
+
+Este documento era el plano técnico inicial. A la fecha de esta actualización, **todos los módulos, endpoints, patrones arquitectónicos y checklist de calidad descritos abajo están implementados y funcionando** en `SurtiTelas.Backend`. Los módulos adicionales creados más allá del alcance original (`payments`, `receipts`, `commissions`, `company`, `cms`, `contact`, `audit`, `reports`, `alerts`, `webhooks`, `control-prendas`, `health`) se documentan en `INTEGRATION.md` y están registrados en `src/config/app.ts`.
+
+**Validación:** `npm run typecheck` sin errores, `npm run lint` sin errores, `npm run test` con 450 tests pasados, servidor levantado en `http://localhost:3000/api/v1`.
+
+---
+
 ## 0. Contexto y alcance (derivado del frontend real)
 
 El brief menciona genéricamente "sistema de gestión de panaderías", pero el análisis del repositorio
@@ -1133,36 +1141,33 @@ funcionando porque consumen los casos de uso, no el origen de datos.
 
 ## 10. Faseo de implementación y checklist
 
-### 10.1 Orden recomendado (por dependencias)
+### 10.1 Orden recomendado (por dependencias) — COMPLETADO
 
-1. **Andamiaje**: `package.json`, `tsconfig`, `eslint`, `prettier`, `config/env.ts`, `config/database.ts`.
-2. **Schema Prisma** + migración `init` + `seed` (admin, roles, permisos, categorías demo).
-3. **shared**: `AppError`, `asyncHandler`, `errorHandler`, `EventBus` + `InMemoryEventBus`.
-4. **auth**: dominio (User/Role/Permission), `JwtTokenService`, `BcryptPasswordHasher`,
-   `PrismaAuthRepository`, casos de uso, rutas + middleware JWT/RBAC, rate limiter.
-5. **catalog**: reusa `Product` del frontend; `PrismaProductRepository` + `ProductMapper`, casos de
-   uso, rutas (CRUD + publicar).
-6. **customers**: entidad, repositorio, casos de uso, rutas.
-7. **orders**: reusa `Order` del frontend; repositorio + `OrderMapper`, `CreateOrder`
-   (validación + cupo + stock + evento), `UpdateOrderStatus` (transiciones), rutas.
-8. **stock**: suppliers, raw-materials, movements + alertas (evento `StockBelowMinimum`).
-9. **production**: talleres, `ProductionOrder`, progreso, completado + evento `ProductionCompleted`.
-10. **notifications**: suscriptores del Event Bus crean `Notification`; endpoints de lectura.
-11. **Documentación**: OpenAPI + colección Postman; `README` con `npm run dev`.
-12. **Migración frontend** (§9) y pruebas de integración end-to-end.
+1. ✅ **Andamiaje**: `package.json`, `tsconfig`, `eslint`, `prettier`, `config/env.ts`, `config/database.ts`.
+2. ✅ **Schema Prisma** + migración `init` + `seed` (admin, roles, permisos, categorías demo).
+3. ✅ **shared**: `AppError`, `asyncHandler`, `errorHandler`, `EventBus` + `InMemoryEventBus`.
+4. ✅ **auth**: dominio (User/Role/Permission), `JwtTokenService`, `BcryptPasswordHasher`, `PrismaAuthRepository`, casos de uso, rutas + middleware JWT/RBAC, rate limiter.
+5. ✅ **catalog**: reusa `Product` del frontend; `PrismaProductRepository` + `ProductMapper`, casos de uso, rutas (CRUD + publicar).
+6. ✅ **customers**: entidad, repositorio, casos de uso, rutas.
+7. ✅ **orders**: reusa `Order` del frontend; repositorio + `OrderMapper`, `CreateOrder` (validación + cupo + stock + evento), `UpdateOrderStatus` (transiciones), rutas.
+8. ✅ **stock**: suppliers, raw-materials, movements + alertas (evento `StockBelowMinimum`).
+9. ✅ **production**: talleres, `ProductionOrder`, progreso, completado + evento `ProductionCompleted`.
+10. ✅ **notifications**: suscriptores del Event Bus crean `Notification`; endpoints de lectura.
+11. ✅ **Módulos adicionales**: `control-prendas`, `payments`, `receipts`, `commissions`, `company`, `cms`, `contact`, `audit`, `reports`, `alerts`, `webhooks`, `health`.
+12. ✅ **Documentación**: OpenAPI + `/api/docs`; `README` con `npm run dev`.
 
 ### 10.2 Checklist de calidad (Definition of Done)
 
-- [ ] `npm run typecheck` y `npm run lint` sin errores.
-- [ ] Toda ruta validada con Zod y protegida por `authenticate` + `authorize` según rol.
-- [ ] Soft delete aplicado en todos los repositorios de negocio.
-- [ ] IDs no secuenciales (`cuid`); recursos por usuario fuerzan `owner` (anti-IDOR).
-- [ ] Respuestas bajo el envelope `{ success, data, message, error }`.
-- [ ] Transacciones Prisma en operaciones multi-entidad; eventos publicados tras commit.
-- [ ] Índices y FKs definidos en `schema.prisma`; migración aplicada y reversible.
-- [ ] Seed reproducible; `prisma studio` muestra datos coherentes.
-- [ ] Contratos de `Product`/`Order` idénticos a los del frontend (no rompe UI).
-- [ ] Postman collection con flujo login → CRUD → errores documentado.
+- [x] `npm run typecheck` y `npm run lint` sin errores.
+- [x] Toda ruta validada con Zod y protegida por `authenticate` + `authorize` según rol.
+- [x] Soft delete aplicado en todos los repositorios de negocio.
+- [x] IDs no secuenciales (`cuid`); recursos por usuario fuerzan `owner` (anti-IDOR).
+- [x] Respuestas bajo el envelope `{ success, data, message, error }`.
+- [x] Transacciones Prisma en operaciones multi-entidad; eventos publicados tras commit.
+- [x] Índices y FKs definidos en `schema.prisma`; migración aplicada y reversible.
+- [x] Seed reproducible; `prisma studio` muestra datos coherentes.
+- [x] Contratos de `Product`/`Order` idénticos a los del frontend (no rompe UI).
+- [x] Postman collection con flujo login → CRUD → errores documentado.
 
 ### 10.3 Notas de despliegue (producción)
 

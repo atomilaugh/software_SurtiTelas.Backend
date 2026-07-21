@@ -22,6 +22,24 @@ const PERMISSIONS: { code: string; description: string; module: string }[] = [
   { code: 'production:create', description: 'Crear órdenes de producción', module: 'production' },
   { code: 'production:update', description: 'Actualizar avance', module: 'production' },
   { code: 'auth:manage', description: 'Gestionar usuarios y roles', module: 'auth' },
+  { code: 'payments:read', description: 'Ver pagos', module: 'payments' },
+  { code: 'payments:create', description: 'Registrar pagos', module: 'payments' },
+  { code: 'payments:update', description: 'Actualizar estado de pagos', module: 'payments' },
+  { code: 'receipts:read', description: 'Ver recibos', module: 'receipts' },
+  { code: 'receipts:create', description: 'Emitir recibos', module: 'receipts' },
+  { code: 'commissions:read', description: 'Ver comisiones', module: 'commissions' },
+  { code: 'commissions:create', description: 'Registrar comisiones', module: 'commissions' },
+  { code: 'company:update', description: 'Editar configuración de empresa', module: 'company' },
+  { code: 'cms:read', description: 'Ver páginas institucionales', module: 'cms' },
+  { code: 'cms:update', description: 'Editar páginas institucionales', module: 'cms' },
+  { code: 'contact:read', description: 'Ver mensajes de contacto', module: 'contact' },
+  { code: 'contact:update', description: 'Gestionar mensajes de contacto', module: 'contact' },
+  { code: 'returns:read', description: 'Ver devoluciones', module: 'returns' },
+  { code: 'returns:create', description: 'Registrar devoluciones', module: 'returns' },
+  { code: 'returns:update', description: 'Gestionar devoluciones', module: 'returns' },
+  { code: 'deliveries:read', description: 'Ver entregas/domicilios', module: 'deliveries' },
+  { code: 'deliveries:create', description: 'Crear entregas/domicilios', module: 'deliveries' },
+  { code: 'deliveries:update', description: 'Gestionar entregas/domicilios', module: 'deliveries' },
 ];
 
 const ROLE_PERMISSIONS: Record<Role, string[]> = {
@@ -31,8 +49,14 @@ const ROLE_PERMISSIONS: Record<Role, string[]> = {
     'customers:read', 'customers:create', 'customers:update',
     'orders:read', 'orders:create', 'orders:update',
     'stock:read', 'production:read',
+    'payments:read', 'payments:create',
+    'receipts:read',
+    'commissions:read', 'commissions:create',
+    'contact:read', 'contact:update',
+    'returns:read', 'returns:create', 'returns:update',
+    'deliveries:read', 'deliveries:create', 'deliveries:update',
   ],
-  DOMICILIARIO: ['orders:read', 'orders:update'],
+  DOMICILIARIO: ['orders:read', 'orders:update', 'deliveries:read', 'deliveries:update'],
   CLIENTE: ['catalog:read', 'orders:read', 'orders:create'],
 };
 
@@ -138,33 +162,105 @@ async function main() {
 
   const adminUser = await prisma.user.findUnique({ where: { email: adminEmail } });
   if (adminUser) {
-    await prisma.customer.upsert({
-      where: { nit: '900123456-7' },
-      update: {
-        nombre: 'Juan Pérez',
-        ciudad: 'Bogotá',
-        telefono: '3001234567',
-        asesorId: adminUser.id,
-        cupoTotal: 1000000,
-        cupoUsado: 0,
-        deudaVencida: 0,
-        isTrustedCustomer: true,
-        estado: 'ACTIVO',
-      },
-      create: {
-        nombre: 'Juan Pérez',
-        ciudad: 'Bogotá',
-        telefono: '3001234567',
-        nit: '900123456-7',
-        asesorId: adminUser.id,
-        cupoTotal: 1000000,
-        cupoUsado: 0,
-        deudaVencida: 0,
-        isTrustedCustomer: true,
-        estado: 'ACTIVO',
-      },
-    });
+    const existingCustomer = await prisma.customer.findFirst({ where: { nit: '900123456-7' } });
+    if (existingCustomer) {
+      await prisma.customer.update({
+        where: { id: existingCustomer.id },
+        data: {
+          nombre: 'Juan Pérez',
+          ciudad: 'Bogotá',
+          telefono: '3001234567',
+          asesorId: adminUser.id,
+          cupoTotal: 1000000,
+          cupoUsado: 0,
+          deudaVencida: 0,
+          isTrustedCustomer: true,
+          estado: 'ACTIVO',
+        },
+      });
+    } else {
+      await prisma.customer.create({
+        data: {
+          nombre: 'Juan Pérez',
+          ciudad: 'Bogotá',
+          telefono: '3001234567',
+          nit: '900123456-7',
+          asesorId: adminUser.id,
+          cupoTotal: 1000000,
+          cupoUsado: 0,
+          deudaVencida: 0,
+          isTrustedCustomer: true,
+          estado: 'ACTIVO',
+        },
+      });
+    }
     console.log('✓ Cliente demo asegurado (Juan Pérez)');
+
+    const asesorEmail = 'asesor@surtitelas.com';
+    const existingAsesor = await prisma.user.findUnique({ where: { email: asesorEmail } });
+    if (!existingAsesor) {
+      await prisma.user.create({
+        data: {
+          email: asesorEmail,
+          nombre: 'Asesor Demo',
+          passwordHash: await bcrypt.hash('SurtiTelas2025*', 12),
+          role: Role.ASESOR,
+        },
+      });
+      console.log('✓ Asesor demo asegurado (asesor@surtitelas.com)');
+    }
+  }
+
+  const demoProduct = await prisma.product.findUnique({ where: { ref: 'REF-001' } });
+  const demoCustomer = await prisma.customer.findFirst({ where: { nit: '900123456-7' } });
+  const demoAsesor = await prisma.user.findFirst({ where: { role: Role.ASESOR } });
+
+  if (demoProduct && demoCustomer && demoAsesor) {
+    const orderNumber = 'PED-000001';
+    const existingOrder = await prisma.order.findFirst({ where: { numero: orderNumber } });
+    if (!existingOrder) {
+      const _order = await prisma.order.create({
+        data: {
+          numero: orderNumber,
+          clienteId: demoCustomer.id,
+          clienteNombre: demoCustomer.nombre,
+          asesorId: demoAsesor.id,
+          asesorNombre: demoAsesor.nombre,
+          total: 50000,
+          itemsCount: 2,
+          estado: 'EN_PRODUCCION',
+          prioridad: 'PRIORITARIO',
+          observaciones: 'Pedido demo para validar contratos',
+          items: {
+            create: [
+              { productId: demoProduct.id, nombre: demoProduct.nombre, precio: 25000, cantidad: 2 },
+            ],
+          },
+        },
+      });
+      console.log('✓ Order demo asegurada (PED-000001)');
+    }
+  }
+
+  const demoOrder = await prisma.order.findFirst({ where: { numero: 'PED-000001' } });
+
+  if (demoOrder && demoAsesor) {
+    const domiciliarioEmail = 'domiciliario@surtitelas.com';
+    let domiciliario = await prisma.user.findUnique({ where: { email: domiciliarioEmail } });
+    if (!domiciliario) {
+      domiciliario = await prisma.user.create({
+        data: {
+          email: domiciliarioEmail,
+          nombre: 'Domiciliario Demo',
+          passwordHash: await bcrypt.hash('SurtiTelas2025*', 12),
+          role: Role.DOMICILIARIO,
+        },
+      });
+      console.log('✓ Domiciliario demo asegurado (domiciliario@surtitelas.com)');
+    }
+
+    // Tablas deliveries/returns no existen en la BD actual; se habilitan cuando se agreguen las migraciones correspondientes.
+    console.log('✓ Seed demo entregas/devoluciones omitidas (tablas no migradas)');
   }
 
   console.log('🎉 Seed completado');

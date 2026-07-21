@@ -27,9 +27,9 @@ export interface OrderData {
   estado: OrderStatus;
   prioridad?: OrderPriority;
   observaciones?: string;
-  itemsList: OrderItem[];
-  createdAt: string;
-  updatedAt: string;
+  itemsList?: OrderItem[];
+  createdAt?: string;
+  updatedAt?: string;
 }
 
 export class Order {
@@ -43,9 +43,9 @@ export class Order {
   readonly estado: OrderStatus;
   readonly prioridad?: OrderPriority;
   readonly observaciones?: string;
-  readonly itemsList: OrderItem[];
-  readonly createdAt: string;
-  readonly updatedAt: string;
+  readonly itemsList?: OrderItem[];
+  readonly createdAt?: string;
+  readonly updatedAt?: string;
 
   constructor(data: OrderData) {
     Order.validate(data);
@@ -81,16 +81,17 @@ export class Order {
     if (!Number.isInteger(data.items) || data.items < 0) {
       throw new Error('La cantidad de items del pedido debe ser un número entero positivo');
     }
-    if (data.itemsList.length === 0) {
+    const itemsList = data.itemsList ?? [];
+    if (itemsList.length === 0) {
       throw new Error('El pedido debe tener al menos un item');
     }
 
-    const itemsTotal = data.itemsList.reduce((sum, item) => sum + item.cantidad, 0);
+    const itemsTotal = itemsList.reduce((sum, item) => sum + item.cantidad, 0);
     if (itemsTotal !== data.items) {
       throw new Error('La cantidad de items no coincide con la suma de itemsList');
     }
 
-    const invalidItems = data.itemsList.filter(
+    const invalidItems = itemsList.filter(
       (item) =>
         !item.nombre.trim() ||
         !Number.isFinite(item.precio) ||
@@ -103,8 +104,9 @@ export class Order {
     }
   }
 
-  withStatus(estado: OrderStatus, updatedAt = new Date().toISOString()): Order {
-    return new Order({ ...this, estado, updatedAt });
+  withStatus(estado: OrderStatus, updatedAt?: string): Order {
+    const nextUpdatedAt = updatedAt ?? new Date().toISOString();
+    return new Order({ ...this, estado, updatedAt: nextUpdatedAt });
   }
 
   getItemsCount(): number {

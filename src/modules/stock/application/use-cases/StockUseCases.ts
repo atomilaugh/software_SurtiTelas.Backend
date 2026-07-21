@@ -32,10 +32,24 @@ export class GetSuppliers {
   }
 }
 
+export class GetSupplierById {
+  constructor(private readonly repo: SupplierRepository) {}
+  execute(id: string) {
+    return this.repo.getById(id);
+  }
+}
+
 export class UpdateSupplier {
   constructor(private readonly repo: SupplierRepository) {}
   execute(id: string, changes: UpdateSupplierInput) {
     return this.repo.update(id, changes);
+  }
+}
+
+export class DeleteSupplier {
+  constructor(private readonly repo: SupplierRepository) {}
+  execute(id: string) {
+    return this.repo.delete(id);
   }
 }
 
@@ -57,6 +71,13 @@ export class UpdateRawMaterial {
   constructor(private readonly repo: RawMaterialRepository) {}
   execute(id: string, changes: UpdateRawMaterialInput) {
     return this.repo.update(id, changes);
+  }
+}
+
+export class DeleteRawMaterial {
+  constructor(private readonly repo: RawMaterialRepository) {}
+  execute(id: string) {
+    return this.repo.delete(id);
   }
 }
 

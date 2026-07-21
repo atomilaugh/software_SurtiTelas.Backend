@@ -7,18 +7,43 @@ import { toNotificationData } from '../mappers/NotificationMapper';
 export class PrismaNotificationRepository implements NotificationRepository {
   constructor(private readonly prisma: PrismaClient) {}
 
-  async list(filters: NotificationFilters = {}): Promise<{ data: Notification[]; meta: { total: number; page: number; limit: number } }> {
+  async list(filters: NotificationFilters = {}): Promise<{ data: Notification[]; meta: { total: number; page?: number; limit: number; nextCursor?: string } }> {
     const where: Prisma.NotificationWhereInput = { deletedAt: null };
     if (filters.usuarioId) where.usuarioId = filters.usuarioId;
     if (filters.leida !== undefined) where.leida = filters.leida;
 
-    const page = filters.page ?? 1;
     const limit = filters.limit ?? 50;
     const sort = filters.sort ?? 'createdAt';
     const order = filters.order ?? 'desc';
-
     const orderBy: Record<string, 'asc' | 'desc'> = { [sort]: order };
+    const cursorId = filters.cursor ? Buffer.from(filters.cursor, 'base64').toString('utf-8') : undefined;
 
+    if (cursorId) {
+      const cursorWhere: Prisma.NotificationWhereInput = {
+        ...where,
+        OR: [{ id: order === 'asc' ? { gt: cursorId } : { lt: cursorId } }],
+      };
+
+      const [rows, total] = await this.prisma.$transaction([
+        this.prisma.notification.findMany({
+          where: cursorWhere,
+          orderBy: orderBy as Prisma.NotificationOrderByWithRelationInput,
+          take: limit + 1,
+        }),
+        this.prisma.notification.count({ where }),
+      ]);
+
+      const hasMore = rows.length > limit;
+      const data = hasMore ? rows.slice(0, limit) : rows;
+      const nextCursor = hasMore && data.length ? Buffer.from(data[data.length - 1].id).toString('base64') : undefined;
+
+      return {
+        data: data.map((r) => new Notification(toNotificationData(r))),
+        meta: { total, page: 1, limit, nextCursor },
+      };
+    }
+
+    const page = filters.page ?? 1;
     const [rows, total] = await this.prisma.$transaction([
       this.prisma.notification.findMany({
         where,

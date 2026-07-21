@@ -1,10 +1,10 @@
-export type CustomerStatus = 'ACTIVO' | 'INACTIVO';
+export type CustomerStatus = 'Activo' | 'Inactivo';
 
 export interface CustomerData {
   id?: string;
   nombre: string;
-  ciudad?: string;
-  tel?: string;
+  ciudad: string;
+  tel: string;
   asesorId?: string;
   asesor?: string;
   nit?: string;
@@ -19,8 +19,8 @@ export interface CustomerData {
 export class Customer {
   readonly id?: string;
   readonly nombre: string;
-  readonly ciudad?: string;
-  readonly tel?: string;
+  readonly ciudad: string;
+  readonly tel: string;
   readonly asesorId?: string;
   readonly asesor?: string;
   readonly nit?: string;

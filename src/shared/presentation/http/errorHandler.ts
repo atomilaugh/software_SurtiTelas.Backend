@@ -6,12 +6,12 @@ import { logger } from '../../infrastructure/logger';
 
 export const errorHandler = (
   err: unknown,
-  _req: Request,
+  req: Request,
   res: Response,
   _next: NextFunction
 ) => {
-  const bodyErr = err as { statusCode?: number; type?: string };
-  if (bodyErr.type === 'entity.parse.failed' || bodyErr.statusCode === 400) {
+  const bodyErr = err as { status?: number; type?: string };
+  if (bodyErr.type === 'entity.parse.failed') {
     return res
       .status(400)
       .json({ success: false, error: 'bad_request', message: 'Cuerpo JSON inválido' });
@@ -55,8 +55,8 @@ export const errorHandler = (
     return res.status(err.status).json({ success: false, error: err.code, message: err.message });
   }
 
-  logger.error('[UnhandledError]', { requestId: _req.requestId, error: (err as Error).message, stack: (err as Error).stack });
+  logger.error('[UnhandledError]', { requestId: req.requestId, error: (err as Error).message, stack: (err as Error).stack });
   return res
     .status(500)
-    .json({ success: false, error: 'internal', message: 'Error interno del servidor' });
+    .json({ success: false, error: 'internal', message: (err as Error).message || 'Error interno del servidor', requestId: req.requestId });
 };

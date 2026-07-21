@@ -1,9 +1,10 @@
 import { z } from 'zod';
+import { OptionalPhoneSchema, NitSchema, NonNegativeNumberSchema, PositiveIntegerSchema, PositiveNumberSchema } from '@/shared/presentation/validators';
 
 export const CreateSupplierSchema = z.object({
   nombre: z.string().min(1, 'El nombre es obligatorio'),
-  nit: z.string().min(1, 'El NIT es obligatorio'),
-  telefono: z.string().optional(),
+  nit: NitSchema,
+  telefono: OptionalPhoneSchema,
   email: z.string().email().optional().or(z.literal('')),
   direccion: z.string().optional(),
   ciudad: z.string().optional(),
@@ -18,10 +19,10 @@ export const CreateRawMaterialSchema = z.object({
   nombre: z.string().min(1, 'El nombre es obligatorio'),
   categoria: z.string().optional(),
   unidadMedida: z.string().min(1, 'La unidad de medida es obligatoria'),
-  stockActual: z.number().int().nonnegative().optional(),
-  stockMinimo: z.number().int().nonnegative().optional(),
+  stockActual: NonNegativeNumberSchema,
+  stockMinimo: NonNegativeNumberSchema,
   proveedorId: z.string().optional(),
-  precioUnitario: z.number().nonnegative(),
+  precioUnitario: PositiveNumberSchema,
 });
 
 export const UpdateRawMaterialSchema = CreateRawMaterialSchema.partial();
@@ -29,8 +30,8 @@ export const UpdateRawMaterialSchema = CreateRawMaterialSchema.partial();
 export const RegisterMovementSchema = z.object({
   rawMaterialId: z.string().min(1, 'rawMaterialId es obligatorio'),
   tipo: z.enum(['ENTRADA', 'SALIDA', 'AJUSTE']),
-  cantidad: z.number().int().positive('Cantidad debe ser mayor a cero'),
-  ajuste: z.number().int().optional(),
+  cantidad: PositiveIntegerSchema,
+  ajuste: NonNegativeNumberSchema.optional(),
   motivo: z.string().min(1, 'El motivo es obligatorio'),
 });
 
@@ -53,6 +54,7 @@ export const SupplierFiltersSchema = z.object({
   estado: z.enum(['ACTIVO', 'INACTIVO']).optional(),
   page: z.coerce.number().int().positive().optional(),
   limit: z.coerce.number().int().positive().max(100).optional(),
+  cursor: z.string().optional(),
   sort: z.enum(['nombre', 'calificacion', 'ciudad']).optional(),
   order: z.enum(['asc', 'desc']).optional(),
 });
@@ -63,6 +65,7 @@ export const RawMaterialFiltersSchema = z.object({
   necesitaReposicion: z.boolean().optional(),
   page: z.coerce.number().int().positive().optional(),
   limit: z.coerce.number().int().positive().max(100).optional(),
+  cursor: z.string().optional(),
   sort: z.enum(['nombre', 'stockActual', 'precioUnitario']).optional(),
   order: z.enum(['asc', 'desc']).optional(),
 });

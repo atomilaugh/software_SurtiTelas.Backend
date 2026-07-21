@@ -9,3 +9,7 @@ export const CreatePermissionSchema = z.object({
 export const AssignPermissionSchema = z.object({
   permissionId: z.string().min(1, 'permissionId es obligatorio'),
 });
+
+export const UpdatePermissionStatusSchema = z.object({
+  estado: z.enum(['ACTIVO', 'INACTIVO']),
+});

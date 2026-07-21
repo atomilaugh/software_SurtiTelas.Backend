@@ -59,7 +59,7 @@ export function toOrderData(row: OrderRow): OrderData {
     asesor: row.asesorNombre || row.asesor?.nombre || '',
     fecha: row.fecha.toISOString(),
     items: row.itemsCount,
-    total: row.total.toNumber(),
+    total: Number(row.total.toNumber()),
     estado: DB_TO_STATUS[row.estado],
     prioridad: DB_TO_PRIORITY[row.prioridad],
     observaciones: row.observaciones ?? undefined,

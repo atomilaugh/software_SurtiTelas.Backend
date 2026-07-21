@@ -39,6 +39,7 @@ export const CategorySchema = z.object({
 export const ProductFiltersSchema = z.object({
   search: z.string().optional(),
   categoriaId: z.string().optional(),
+  categoria: z.string().optional(),
   publicado: z.boolean().optional(),
   destacado: z.boolean().optional(),
   page: z.coerce.number().int().positive().optional(),

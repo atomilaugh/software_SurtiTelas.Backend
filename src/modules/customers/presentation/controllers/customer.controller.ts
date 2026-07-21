@@ -1,12 +1,13 @@
 import { Request, Response } from 'express';
 import { ok, created } from '../../../../shared/presentation/http/HttpResponse';
-import { buildPaginationMeta } from '../../../../shared/presentation/http/PaginatedResponse';
+import { buildHateoasLinks, buildPaginationMeta } from '../../../../shared/presentation/http/PaginatedResponse';
 import { parseDto } from '../../../../shared/presentation/http/validate';
 import { customerUseCases } from '../../infrastructure/container/customerContainer';
 import {
   AssignAsesorSchema,
   CreateCustomerSchema,
   CustomerFiltersSchema,
+  UpdateCupoSchema,
   UpdateCustomerSchema,
 } from '../validators/customer.validators';
 
@@ -26,7 +27,8 @@ export const listCustomers = async (req: Request, res: Response) => {
 
 export const getCustomer = async (req: Request, res: Response) => {
   const customer = await customerUseCases.getCustomerById.execute(req.params.id);
-  return ok(res, customer);
+  const hateoas = buildHateoasLinks('/api/v1/customers', customer.id);
+  return ok(res, { ...customer, _links: hateoas });
 };
 
 export const createCustomer = async (req: Request, res: Response) => {
@@ -45,4 +47,10 @@ export const assignAsesor = async (req: Request, res: Response) => {
   const { asesorId } = parseDto(AssignAsesorSchema, req.body);
   const customer = await customerUseCases.assignAsesor.execute(req.params.id, asesorId);
   return ok(res, customer, 'Asesor asignado');
+};
+
+export const updateCupo = async (req: Request, res: Response) => {
+  const { cupoTotal, cupoUsado } = parseDto(UpdateCupoSchema, req.body);
+  const customer = await customerUseCases.updateCupo.execute(req.params.id, cupoTotal, cupoUsado);
+  return ok(res, customer, 'Cupo actualizado');
 };

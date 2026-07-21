@@ -34,6 +34,15 @@ describe('PrismaNotificationRepository', () => {
     expect(result.meta).toEqual({ total: 1, page: 1, limit: 10 });
   });
 
+  it('lists notifications with cursor pagination', async () => {
+    const rows = Array.from({ length: 11 }, (_, i) => row({ id: `n-${i}` }));
+    mockPrisma.$transaction.mockResolvedValue([rows, 11]);
+    const result = await repo.list({ usuarioId: 'u-1', limit: 10, order: 'asc', cursor: Buffer.from('n-0').toString('base64') });
+    expect(result.data).toHaveLength(10);
+    expect(result.meta.total).toBe(11);
+    expect(result.meta.nextCursor).toBeDefined();
+  });
+
   it('applies usuarioId and leida filters', async () => {
     mockPrisma.$transaction.mockResolvedValue([[], 0]);
     await repo.list({ usuarioId: 'u-1', leida: true });

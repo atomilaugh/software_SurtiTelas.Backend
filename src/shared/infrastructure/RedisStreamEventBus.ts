@@ -1,5 +1,5 @@
-import { RedisClientType } from 'redis';
 import type { DomainEvent, EventBus } from '../application/EventBus';
+import { redisClient, type AppRedisClient } from '../../config/redis';
 import { logger } from './logger';
 
 type Handler = (event: DomainEvent) => Promise<void> | void;
@@ -7,9 +7,9 @@ type Handler = (event: DomainEvent) => Promise<void> | void;
 export class RedisStreamEventBus implements EventBus {
   private handlers = new Map<string, Set<Handler>>();
   private consumers = new Map<string, Promise<void>>();
-  private redis: RedisClientType;
+  private redis: AppRedisClient;
 
-  constructor(redis: RedisClientType) {
+  constructor(redis: AppRedisClient = redisClient) {
     this.redis = redis;
   }
 

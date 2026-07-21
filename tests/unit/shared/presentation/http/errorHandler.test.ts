@@ -12,14 +12,22 @@ const mockRes = () => {
   return res as any;
 };
 
-const run = (err: unknown, res = mockRes()) => {
-  errorHandler(err, {} as any, res, vi.fn() as any);
+const run = (err: unknown, reqOverrides = {}) => {
+  const res = mockRes();
+  const req = { requestId: 'req-123', ...reqOverrides };
+  errorHandler(err, req as any, res, vi.fn() as any);
   return res;
 };
 
 describe('errorHandler', () => {
-  it('handles entity.parse.failed / statusCode 400', () => {
+  it('handles entity.parse.failed / status 400', () => {
     const res = run({ type: 'entity.parse.failed' });
+    expect(res.status).toHaveBeenCalledWith(400);
+    expect(res.json).toHaveBeenCalledWith({ success: false, error: 'bad_request', message: 'Cuerpo JSON inválido' });
+  });
+
+  it('handles body parser error with status 400', () => {
+    const res = run({ type: 'entity.parse.failed', status: 400 });
     expect(res.status).toHaveBeenCalledWith(400);
     expect(res.json).toHaveBeenCalledWith({ success: false, error: 'bad_request', message: 'Cuerpo JSON inválido' });
   });
@@ -92,12 +100,12 @@ describe('errorHandler', () => {
   it('handles a generic AppError', () => {
     const res = run(new Prisma.PrismaClientKnownRequestError('other', { code: 'P1000', clientVersion: '5' } as any));
     expect(res.status).toHaveBeenCalledWith(500);
-    expect(res.json.mock.calls[0][0]).toMatchObject({ success: false, error: 'internal', message: 'Error interno del servidor' });
+    expect(res.json.mock.calls[0][0]).toMatchObject({ success: false, error: 'internal', message: 'Error interno del servidor', requestId: 'req-123' });
   });
 
-  it('falls back to 500 for unknown errors', () => {
+  it('falls back to 500 for unknown errors and includes requestId', () => {
     const res = run(new Error('boom'));
     expect(res.status).toHaveBeenCalledWith(500);
-    expect(res.json.mock.calls[0][0].error).toBe('internal');
+    expect(res.json.mock.calls[0][0]).toMatchObject({ error: 'internal', requestId: 'req-123' });
   });
 });

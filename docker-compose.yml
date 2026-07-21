@@ -31,9 +31,11 @@ services:
       REDIS_URL: redis://redis:6379
       NODE_ENV: production
       PORT: 3000
+      METRICS_SECRET: ${METRICS_SECRET:-cambia-este-secret-de-metrics}
     depends_on:
       - db
       - redis
+      - jaeger
     command: sh -c "npx prisma migrate deploy && node dist/server.js"
 
   prometheus:
@@ -61,7 +63,21 @@ services:
     depends_on:
       - prometheus
 
+  jaeger:
+    image: jaegertracing/all-in-one:latest
+    restart: always
+    ports:
+      - "4318:4318"
+      - "16686:16686"
+    environment:
+      COLLECTOR_OTLP_ENABLED: "true"
+      COLLECTOR_HTTP_PORT: "4318"
+      QUERY_BASE_PATH: "/jaeger"
+    volumes:
+      - jaeger_data:/var/lib/jaeger
+
 volumes:
   postgres_data:
   redis_data:
   grafana_data:
+  jaeger_data:

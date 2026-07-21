@@ -18,6 +18,7 @@ describe('PrismaCustomerRepository', () => {
   const makeRow = (overrides = {}) => ({
     id: '1',
     nombre: 'Juan',
+    ciudad: 'Bogotá',
     telefono: '300',
     asesorId: null,
     nit: '900',
@@ -55,7 +56,7 @@ describe('PrismaCustomerRepository', () => {
   it('should create customer', async () => {
     mockPrisma.customer.create.mockResolvedValue(makeRow());
 
-    const result = await repo.create({ nombre: 'Juan', tel: '300', nit: '900', cupoTotal: 100000, estado: 'ACTIVO' });
+    const result = await repo.create({ nombre: 'Juan', ciudad: 'Bogotá', tel: '300', nit: '900', cupoTotal: 100000, estado: 'Activo' });
     expect(result.nombre).toBe('Juan');
   });
 

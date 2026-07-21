@@ -45,7 +45,7 @@ export class AssignAsesor {
 
 export class UpdateCupo {
   constructor(private readonly repo: CustomerRepository) {}
-  execute(id: string, cupoUsado: number, deudaVencida?: number) {
-    return this.repo.updateCupo(id, cupoUsado, deudaVencida);
+  execute(id: string, cupoTotal?: number, cupoUsado?: number, deudaVencida?: number) {
+    return this.repo.updateCupo(id, cupoTotal, cupoUsado, deudaVencida);
   }
 }

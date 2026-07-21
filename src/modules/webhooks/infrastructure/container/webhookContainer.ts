@@ -1,6 +1,6 @@
-import { PrismaWebhookSubscriptionRepository } from '@/modules/webhooks/infrastructure/repositories/PrismaWebhookSubscriptionRepository';
-import { prisma } from '@/config/database';
-import { ListWebhooks, GetWebhookById, CreateWebhook, UpdateWebhook, DeleteWebhook } from '@/modules/webhooks/application/use-cases/WebhookUseCases';
+import { PrismaWebhookSubscriptionRepository } from '../repositories/PrismaWebhookSubscriptionRepository';
+import { prisma } from '../../../../config/database';
+import { ListWebhooks, GetWebhookById, CreateWebhook, UpdateWebhook, DeleteWebhook } from '../../application/use-cases/WebhookUseCases';
 
 const webhookRepository = new PrismaWebhookSubscriptionRepository(prisma);
 

@@ -6,6 +6,7 @@ vi.mock('@/modules/production/infrastructure/container/productionContainer', () 
   productionUseCases: {
     getWorkshops: { execute: vi.fn() },
     registerWorkshop: { execute: vi.fn() },
+    updateWorkshop: { execute: vi.fn() },
     getProductionOrders: { execute: vi.fn() },
     createProductionOrder: { execute: vi.fn() },
     assignToWorkshop: { execute: vi.fn() },
@@ -37,6 +38,18 @@ describe('production.controller', () => {
     expect(res.json).toHaveBeenCalled();
   });
 
+  it('listWorkshops should support cursor pagination', async () => {
+    const req = mockReq({ query: { limit: 10, cursor: 'test-cursor' } });
+    const res = mockRes();
+    const { productionUseCases } = await import('@/modules/production/infrastructure/container/productionContainer');
+    (productionUseCases.getWorkshops.execute as any).mockResolvedValue({ data: [], meta: { total: 0, page: 1, limit: 10, nextCursor: 'next-cursor' } });
+
+    await listWorkshops(req, res);
+
+    expect(productionUseCases.getWorkshops.execute).toHaveBeenCalledWith({ limit: 10, cursor: 'test-cursor' });
+    expect(res.json).toHaveBeenCalled();
+  });
+
   it('createWorkshop should create workshop', async () => {
     const req = mockReq({ body: { nombre: 'Taller Test', ciudad: 'Bogotá' } });
     const res = mockRes();
@@ -53,11 +66,11 @@ describe('production.controller', () => {
     const req = mockReq({ params: { id: '1' }, body: { nombre: 'Updated' } });
     const res = mockRes();
     const { productionUseCases } = await import('@/modules/production/infrastructure/container/productionContainer');
-    (productionUseCases.registerWorkshop.execute as any).mockResolvedValue({ id: '1', nombre: 'Updated' });
+    (productionUseCases.updateWorkshop.execute as any).mockResolvedValue({ id: '1', nombre: 'Updated' });
 
     await updateWorkshop(req, res);
 
-    expect(productionUseCases.registerWorkshop.execute).toHaveBeenCalledWith({ nombre: 'Updated', id: '1' });
+    expect(productionUseCases.updateWorkshop.execute).toHaveBeenCalledWith('1', { nombre: 'Updated' });
   });
 
   it('listProductionOrders should return paginated production orders', async () => {
@@ -69,6 +82,18 @@ describe('production.controller', () => {
     await listProductionOrders(req, res);
 
     expect(productionUseCases.getProductionOrders.execute).toHaveBeenCalledWith({ page: 1, limit: 10 });
+  });
+
+  it('listProductionOrders should support cursor pagination', async () => {
+    const req = mockReq({ query: { limit: 10, cursor: 'test-cursor' } });
+    const res = mockRes();
+    const { productionUseCases } = await import('@/modules/production/infrastructure/container/productionContainer');
+    (productionUseCases.getProductionOrders.execute as any).mockResolvedValue({ data: [], meta: { total: 0, page: 1, limit: 10, nextCursor: 'next-cursor' } });
+
+    await listProductionOrders(req, res);
+
+    expect(productionUseCases.getProductionOrders.execute).toHaveBeenCalledWith({ limit: 10, cursor: 'test-cursor' });
+    expect(res.json).toHaveBeenCalled();
   });
 
   it('createProductionOrder should create production order', async () => {

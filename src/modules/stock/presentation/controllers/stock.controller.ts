@@ -1,5 +1,5 @@
 import { Request, Response } from 'express';
-import { ok, created } from '../../../../shared/presentation/http/HttpResponse';
+import { ok, created, noContent } from '../../../../shared/presentation/http/HttpResponse';
 import { buildPaginationMeta } from '../../../../shared/presentation/http/PaginatedResponse';
 import { parseDto } from '../../../../shared/presentation/http/validate';
 import { stockUseCases } from '../../infrastructure/container/stockContainer';
@@ -19,10 +19,11 @@ export const listSuppliers = async (req: Request, res: Response) => {
   const result = await stockUseCases.getSuppliers.execute(filters);
   const meta = buildPaginationMeta(
     result.meta.total,
-    result.meta.page,
+    result.meta.page || 1,
     result.meta.limit,
     req.originalUrl,
-    { search: filters.search, estado: filters.estado, sort: filters.sort, order: filters.order }
+    { search: filters.search, estado: filters.estado, sort: filters.sort, order: filters.order, cursor: filters.cursor },
+    result.meta.nextCursor
   );
   return ok(res, { data: result.data, meta });
 };
@@ -33,10 +34,23 @@ export const createSupplier = async (req: Request, res: Response) => {
   return created(res, supplier, 'Proveedor creado');
 };
 
+export const getSupplier = async (req: Request, res: Response) => {
+  const supplier = await stockUseCases.getSupplierById.execute(req.params.id);
+  if (!supplier) {
+    return res.status(404).json({ success: false, error: 'not_found', message: 'Proveedor no encontrado' });
+  }
+  return ok(res, supplier);
+};
+
 export const updateSupplier = async (req: Request, res: Response) => {
   const changes = parseDto(UpdateSupplierSchema, req.body);
   const supplier = await stockUseCases.updateSupplier.execute(req.params.id, changes);
   return ok(res, supplier, 'Proveedor actualizado');
+};
+
+export const deleteSupplier = async (req: Request, res: Response) => {
+  await stockUseCases.deleteSupplier.execute(req.params.id);
+  return noContent(res);
 };
 
 export const listRawMaterials = async (req: Request, res: Response) => {
@@ -44,10 +58,11 @@ export const listRawMaterials = async (req: Request, res: Response) => {
   const result = await stockUseCases.getRawMaterials.execute(filters);
   const meta = buildPaginationMeta(
     result.meta.total,
-    result.meta.page,
+    result.meta.page || 1,
     result.meta.limit,
     req.originalUrl,
-    { search: filters.search, proveedorId: filters.proveedorId, necesitaReposicion: String(filters.necesitaReposicion), sort: filters.sort, order: filters.order }
+    { search: filters.search, proveedorId: filters.proveedorId, necesitaReposicion: String(filters.necesitaReposicion), sort: filters.sort, order: filters.order, cursor: filters.cursor },
+    result.meta.nextCursor
   );
   return ok(res, { data: result.data, meta });
 };
@@ -62,6 +77,11 @@ export const updateRawMaterial = async (req: Request, res: Response) => {
   const changes = parseDto(UpdateRawMaterialSchema, req.body);
   const material = await stockUseCases.updateRawMaterial.execute(req.params.id, changes);
   return ok(res, material, 'Insumo actualizado');
+};
+
+export const deleteRawMaterial = async (req: Request, res: Response) => {
+  await stockUseCases.deleteRawMaterial.execute(req.params.id);
+  return noContent(res);
 };
 
 export const registerMovement = async (req: Request, res: Response) => {
@@ -85,7 +105,16 @@ export const listMovements = async (req: Request, res: Response) => {
   return ok(res, { data: result.data, meta });
 };
 
-export const getStockAlerts = async (_req: Request, res: Response) => {
-  const alerts = await stockUseCases.getStockAlerts.execute();
-  return ok(res, alerts);
+export const getStockAlerts = async (req: Request, res: Response) => {
+  const filters = parseDto(RawMaterialFiltersSchema, req.query);
+  const result = await stockUseCases.getStockAlerts.execute(filters);
+  const meta = buildPaginationMeta(
+    result.meta.total,
+    result.meta.page || 1,
+    result.meta.limit,
+    req.originalUrl,
+    { search: filters.search, proveedorId: filters.proveedorId, necesitaReposicion: String(filters.necesitaReposicion), sort: filters.sort, order: filters.order, cursor: filters.cursor },
+    result.meta.nextCursor
+  );
+  return ok(res, { data: result.data, meta });
 };

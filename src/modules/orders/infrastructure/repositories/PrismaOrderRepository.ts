@@ -1,6 +1,6 @@
 import { Prisma, PrismaClient } from '@prisma/client';
 import { BadRequestError, NotFoundError } from '../../../../shared/domain/errors';
-import { Order, type OrderStatus } from '../../domain/entities/Order';
+import { Order, type OrderItem, type OrderPriority, type OrderStatus } from '../../domain/entities/Order';
 import type { OrderFilters, OrderRepository, CreateOrderInput } from '../../domain/repositories/OrderRepository';
 import { orderPriorityToDb, orderStatusToDb, toOrderData } from '../mappers/OrderMapper';
 
@@ -39,12 +39,15 @@ export class PrismaOrderRepository implements OrderRepository {
         ],
       };
 
-      const rows = await this.prisma.order.findMany({
-        where: cursorWhere,
-        include,
-        orderBy,
-        take: limit + 1,
-      });
+      const [rows, total] = await this.prisma.$transaction([
+        this.prisma.order.findMany({
+          where: cursorWhere,
+          include,
+          orderBy,
+          take: limit + 1,
+        }),
+        this.prisma.order.count({ where }),
+      ]);
 
       const hasMore = rows.length > limit;
       const data = hasMore ? rows.slice(0, limit) : rows;
@@ -52,7 +55,7 @@ export class PrismaOrderRepository implements OrderRepository {
 
       return {
         data: data.map((r) => new Order(toOrderData(r))),
-        meta: { total: 0, page: 1, limit, nextCursor },
+        meta: { total, page: 1, limit, nextCursor },
       };
     }
 
@@ -88,36 +91,53 @@ export class PrismaOrderRepository implements OrderRepository {
     const asesor = await this.prisma.user.findFirst({ where: { id: input.asesorId, deletedAt: null } });
     if (!asesor) throw new BadRequestError('Asesor no encontrado');
 
-    const itemsCount = input.itemsList.reduce((sum, i) => sum + i.cantidad, 0);
-    const total = input.itemsList.reduce((sum, i) => sum + i.precio * i.cantidad, 0);
-    const count = await this.prisma.order.count();
-    const numero = `PED-${(count + 1).toString().padStart(6, '0')}`;
+    const itemsList = input.itemsList ?? [];
+    const itemsCount = itemsList.reduce((sum, i) => sum + i.cantidad, 0);
+    const total = itemsList.reduce((sum, i) => sum + i.precio * i.cantidad, 0);
 
-    const row = await this.prisma.order.create({
-      data: {
-        numero,
-        clienteId: input.clienteId,
-        clienteNombre: customer.nombre,
-        asesorId: input.asesorId,
-        asesorNombre: asesor.nombre,
-        fecha: input.fecha ? new Date(input.fecha) : new Date(),
-        total,
-        itemsCount,
-        estado: orderStatusToDb('Nuevo'),
-        prioridad: input.prioridad ? orderPriorityToDb(input.prioridad) : 'ESTANDAR',
-        observaciones: input.observaciones,
-        items: {
-          create: input.itemsList.map((i) => ({
-            productId: i.productId,
-            nombre: i.nombre,
-            precio: i.precio,
-            cantidad: i.cantidad,
-          })),
-        },
-      },
-      include,
-    });
-    return new Order(toOrderData(row));
+    for (let attempt = 0; attempt < 5; attempt++) {
+      const lastOrder = await this.prisma.order.findFirst({
+        orderBy: { numero: 'desc' },
+        select: { numero: true },
+      });
+      const lastNum = lastOrder ? parseInt(lastOrder.numero.replace('PED-', ''), 10) : 0;
+      const numero = `PED-${(lastNum + 1).toString().padStart(6, '0')}`;
+
+      try {
+        const row = await this.prisma.order.create({
+          data: {
+            numero,
+            clienteId: input.clienteId,
+            clienteNombre: customer.nombre,
+            asesorId: input.asesorId,
+            asesorNombre: asesor.nombre,
+            fecha: input.fecha ? new Date(input.fecha) : new Date(),
+            total,
+            itemsCount,
+            estado: orderStatusToDb('Nuevo'),
+            prioridad: input.prioridad ? orderPriorityToDb(input.prioridad) : 'ESTANDAR',
+            observaciones: input.observaciones,
+            items: {
+              create: itemsList.map((i) => ({
+                productId: i.productId,
+                nombre: i.nombre,
+                precio: i.precio,
+                cantidad: i.cantidad,
+              })),
+            },
+          },
+          include,
+        });
+        return new Order(toOrderData(row));
+      } catch (error) {
+        if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+          continue;
+        }
+        throw error;
+      }
+    }
+
+    throw new BadRequestError('No se pudo generar el número de pedido después de varios intentos');
   }
 
   async updateStatus(id: string, estado: OrderStatus): Promise<Order> {
@@ -146,11 +166,72 @@ export class PrismaOrderRepository implements OrderRepository {
     });
     if (!domiciliario) throw new BadRequestError('Domiciliario no válido');
 
+    const delivery = await this.prisma.delivery.upsert({
+      where: { orderId: id },
+      update: {
+        domiciliarioId,
+        estado: 'ASIGNADO',
+      },
+      create: {
+        orderId: id,
+        domiciliarioId,
+        estado: 'ASIGNADO',
+        direccion: existing.cliente?.direccion || '',
+        ciudad: existing.cliente?.ciudad || '',
+      },
+    });
+
+    const updated = await this.prisma.order.findFirst({ where: { id, deletedAt: null }, include });
+    if (!updated) throw new NotFoundError('Pedido no encontrado');
+    return new Order(toOrderData(updated));
+  }
+
+  async updateFull(id: string, changes: { clienteId?: string; asesorId?: string; prioridad?: OrderPriority; observaciones?: string; itemsList?: OrderItem[] }): Promise<Order> {
+    const existing = await this.prisma.order.findFirst({ where: { id, deletedAt: null } });
+    if (!existing) throw new NotFoundError('Pedido no encontrado');
+
+    const data: Record<string, unknown> = {};
+    if (changes.clienteId) {
+      const customer = await this.prisma.customer.findFirst({ where: { id: changes.clienteId, deletedAt: null } });
+      if (!customer) throw new BadRequestError('Cliente no encontrado');
+      data.clienteId = changes.clienteId;
+      data.clienteNombre = customer.nombre;
+    }
+    if (changes.asesorId) {
+      const asesor = await this.prisma.user.findFirst({ where: { id: changes.asesorId, deletedAt: null } });
+      if (!asesor) throw new BadRequestError('Asesor no encontrado');
+      data.asesorId = changes.asesorId;
+      data.asesorNombre = asesor.nombre;
+    }
+    if (changes.prioridad) data.prioridad = orderPriorityToDb(changes.prioridad);
+    if (changes.observaciones !== undefined) data.observaciones = changes.observaciones;
+
     const updated = await this.prisma.order.update({
       where: { id },
-      data: { asesorId: domiciliarioId, asesorNombre: domiciliario.nombre },
+      data,
       include,
     });
-    return new Order(toOrderData(updated));
+
+    if (changes.itemsList) {
+      await this.prisma.orderItem.deleteMany({ where: { orderId: id } });
+      const total = changes.itemsList.reduce((sum, i) => sum + i.precio * i.cantidad, 0);
+      const itemsCount = changes.itemsList.reduce((sum, i) => sum + i.cantidad, 0);
+      await this.prisma.order.update({
+        where: { id },
+        data: {
+          total,
+          itemsCount,
+          items: { create: changes.itemsList.map((i) => ({ productId: i.productId, nombre: i.nombre, precio: i.precio, cantidad: i.cantidad })) },
+        },
+      });
+    }
+
+    return new Order(toOrderData({ ...updated, ...data }));
+  }
+
+  async softDelete(id: string): Promise<void> {
+    const existing = await this.prisma.order.findFirst({ where: { id, deletedAt: null } });
+    if (!existing) throw new NotFoundError('Pedido no encontrado');
+    await this.prisma.order.update({ where: { id }, data: { deletedAt: new Date() } });
   }
 }

@@ -44,12 +44,15 @@ export class PrismaCustomerRepository implements CustomerRepository {
         ],
       };
 
-      const rows = await this.prisma.customer.findMany({
-        where: cursorWhere,
-        include,
-        orderBy,
-        take: limit + 1,
-      });
+      const [rows, total] = await this.prisma.$transaction([
+        this.prisma.customer.findMany({
+          where: cursorWhere,
+          include,
+          orderBy,
+          take: limit + 1,
+        }),
+        this.prisma.customer.count({ where }),
+      ]);
 
       const hasMore = rows.length > limit;
       const data = hasMore ? rows.slice(0, limit) : rows;
@@ -57,7 +60,7 @@ export class PrismaCustomerRepository implements CustomerRepository {
 
       return {
         data: data.map((r) => new Customer(toCustomerData(r))),
-        meta: { total: 0, page: 1, limit, nextCursor },
+        meta: { total, page: 1, limit, nextCursor },
       };
     }
 
@@ -139,13 +142,14 @@ export class PrismaCustomerRepository implements CustomerRepository {
     return new Customer(toCustomerData(row));
   }
 
-  async updateCupo(id: string, cupoUsado: number, deudaVencida?: number): Promise<Customer> {
+  async updateCupo(id: string, cupoTotal?: number, cupoUsado?: number, deudaVencida?: number): Promise<Customer> {
     const existing = await this.getById(id);
     if (!existing) throw new NotFoundError('Cliente no encontrado');
     const row = await this.prisma.customer.update({
       where: { id },
       data: {
-        cupoUsado,
+        ...(cupoTotal !== undefined ? { cupoTotal } : {}),
+        ...(cupoUsado !== undefined ? { cupoUsado } : {}),
         ...(deudaVencida !== undefined ? { deudaVencida } : {}),
       },
       include,

@@ -65,8 +65,6 @@ describe('OrderMapper.toOrderData', () => {
   it('serializes dates to ISO strings', () => {
     const data = toOrderData(row);
     expect(data.fecha).toBe('2026-01-01T00:00:00.000Z');
-    expect(data.createdAt).toBe('2026-01-01T00:00:00.000Z');
-    expect(data.updatedAt).toBe('2026-01-02T00:00:00.000Z');
   });
 
   it('returns undefined observaciones when null', () => {

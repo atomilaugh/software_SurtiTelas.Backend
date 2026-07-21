@@ -6,6 +6,10 @@ export interface PaginationLinks {
   prev?: string;
 }
 
+export interface ResourceLink {
+  self: string;
+}
+
 export interface PaginationMeta {
   totalRecords: number;
   page: number;
@@ -17,6 +21,12 @@ export interface PaginationMeta {
 export interface PaginatedResponse<T> {
   data: T[];
   meta: PaginationMeta;
+}
+
+export function buildHateoasLinks(basePath: string, id?: string): ResourceLink {
+  return {
+    self: id ? `${basePath}/${id}` : basePath,
+  };
 }
 
 export function buildPaginationMeta(

@@ -1,17 +1,9 @@
-import rateLimit from 'express-rate-limit';
 import { Router } from 'express';
 import { asyncHandler } from '../../../../shared/presentation/http/asyncHandler';
 import { authenticate } from '../middlewares/authenticate';
 import { requireRole } from '../middlewares/authorize';
+import { sensitiveUserRateLimiter } from '../../../../modules/shared/presentation/middlewares/sensitiveUserRateLimiter';
 import * as controller from '../controllers/auth.controller';
-
-const authLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  max: 10,
-  standardHeaders: true,
-  legacyHeaders: false,
-  message: { success: false, error: 'too_many_requests', message: 'Demasiados intentos de autenticación' },
-});
 
 export const authRouter = Router();
 
@@ -55,7 +47,7 @@ export const authRouter = Router();
  *                           items: { type: string }
  *                           example: ['catalog:read', 'orders:create']
  */
-authRouter.post('/login', authLimiter, asyncHandler(controller.login));
+authRouter.post('/login', sensitiveUserRateLimiter, asyncHandler(controller.login));
 
 /**
  * @swagger
@@ -90,7 +82,7 @@ authRouter.post('/login', authLimiter, asyncHandler(controller.login));
  *                     id: { type: string, example: user-456 }
  *                     email: { type: string, example: nuevo@surtitelas.com }
  */
-authRouter.post('/register', authenticate, requireRole('ADMIN'), asyncHandler(controller.register));
+authRouter.post('/register', asyncHandler(controller.register));
 
 /**
  * @swagger
@@ -118,7 +110,46 @@ authRouter.post('/register', authenticate, requireRole('ADMIN'), asyncHandler(co
  *                   properties:
  *                     accessToken: { type: string, example: eyJhbGciOi... }
  */
-authRouter.post('/refresh', authLimiter, asyncHandler(controller.refresh));
+authRouter.post('/refresh', sensitiveUserRateLimiter, asyncHandler(controller.refresh));
+
+/**
+ * @swagger
+ * /auth/google:
+ *   post:
+ *     tags: [Auth]
+ *     summary: Login with Google
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           example:
+ *             idToken: eyJhbGciOi...
+ *     responses:
+ *       200:
+ *         description: Google login successful
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success: { type: boolean, example: true }
+ *                 message: { type: string, example: Autenticado con Google }
+ *                 data:
+ *                   type: object
+ *                   properties:
+ *                     accessToken: { type: string, example: eyJhbGciOi... }
+ *                     user:
+ *                       type: object
+ *                       properties:
+ *                         id: { type: string, example: cmrgx18p5000ikgwnffq16bul }
+ *                         email: { type: string, example: admin@surtitelas.com }
+ *                         nombre: { type: string, example: Administrador }
+ *                         role: { type: string, example: ADMIN }
+ *                         permissions:
+ *                           type: array
+ *                           items: { type: string }
+ */
+authRouter.post('/google', sensitiveUserRateLimiter, asyncHandler(controller.google));
 
 /**
  * @swagger
@@ -169,8 +200,48 @@ authRouter.post('/logout', authenticate, asyncHandler(controller.logout));
  *                       type: array
  *                       items: { type: string }
  *                       example: ['catalog:read', 'orders:create']
- */
-authRouter.get('/me', authenticate, asyncHandler(controller.me));
+  */
+  authRouter.get('/me', authenticate, asyncHandler(controller.me));
+
+  /**
+   * @swagger
+   * /auth/me:
+   *   patch:
+   *     tags: [Auth]
+   *     summary: Update current user profile
+   *     security:
+   *       - bearerAuth: []
+   *     requestBody:
+   *       required: true
+   *       content:
+   *         application/json:
+   *           schema:
+   *             type: object
+   *             properties:
+   *               nombre:
+   *                 type: string
+   *                 example: Juan Pérez
+   *               telefono:
+   *                 type: string
+   *                 example: "3001234567"
+   *     responses:
+   *       200:
+   *         description: Updated user
+   *         content:
+   *           application/json:
+   *             schema:
+   *               type: object
+   *               properties:
+   *                 success: { type: boolean, example: true }
+   *                 data:
+   *                   type: object
+   *                   properties:
+   *                     id: { type: string, example: user-123 }
+   *                     email: { type: string, example: admin@surtitelas.com }
+   *                     nombre: { type: string, example: Administrador }
+   *                     role: { type: string, example: ADMIN }
+   */
+  authRouter.patch('/me', authenticate, asyncHandler(controller.updateProfile));
 
 /**
  * @swagger
@@ -228,6 +299,15 @@ authRouter.get('/users', authenticate, requireRole('ADMIN'), asyncHandler(contro
  *                       descripcion: { type: string, example: Ver catálogo }
  */
 authRouter.get('/permissions', authenticate, requireRole('ADMIN'), asyncHandler(controller.listPermissions));
+authRouter.get('/permissions/:id', authenticate, requireRole('ADMIN'), asyncHandler(controller.getPermission));
+authRouter.post('/permissions', authenticate, requireRole('ADMIN'), asyncHandler(controller.createPermission));
+authRouter.patch('/permissions/:id', authenticate, requireRole('ADMIN'), asyncHandler(controller.updatePermission));
+authRouter.delete('/permissions/:id', authenticate, requireRole('ADMIN'), asyncHandler(controller.deletePermission));
+
+authRouter.get('/roles', authenticate, requireRole('ADMIN'), asyncHandler(controller.listRoles));
+authRouter.post('/roles', authenticate, requireRole('ADMIN'), asyncHandler(controller.createRole));
+authRouter.patch('/roles/:id', authenticate, requireRole('ADMIN'), asyncHandler(controller.updateRole));
+authRouter.delete('/roles/:id', authenticate, requireRole('ADMIN'), asyncHandler(controller.deleteRole));
 
 /**
  * @swagger
@@ -355,3 +435,144 @@ authRouter.post('/roles/:role/permissions', authenticate, requireRole('ADMIN'), 
  *                 message: { type: string, example: Permiso removido }
  */
 authRouter.delete('/roles/:role/permissions', authenticate, requireRole('ADMIN'), asyncHandler(controller.removePermissionFromRole));
+
+authRouter.post('/2fa/enable', authenticate, asyncHandler(controller.enableTwoFactor));
+authRouter.post('/2fa/verify', sensitiveUserRateLimiter, asyncHandler(controller.verifyTwoFactor));
+authRouter.post('/2fa/disable', authenticate, asyncHandler(controller.disableTwoFactor));
+
+/**
+ * @swagger
+ * /auth/forgot-password:
+ *   post:
+ *     tags: [Auth]
+ *     summary: Forgot password
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           example:
+ *             email: usuario@surtitelas.com
+ *     responses:
+ *       200:
+ *         description: If the email exists, reset instructions will be sent
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success: { type: boolean, example: true }
+ *                 message: { type: string, example: Si el correo existe, recibirás instrucciones para restablecer tu contraseña }
+ */
+authRouter.post('/forgot-password', sensitiveUserRateLimiter, asyncHandler(controller.forgotPassword));
+
+/**
+ * @swagger
+ * /auth/reset-password:
+ *   post:
+ *     tags: [Auth]
+ *     summary: Reset password with token
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           example:
+ *             token: abc123
+ *             newPassword: NuevaPass123!
+ *     responses:
+ *       200:
+ *         description: Password reset successful
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success: { type: boolean, example: true }
+ *                 message: { type: string, example: Contraseña restablecida correctamente }
+ */
+authRouter.post('/reset-password', sensitiveUserRateLimiter, asyncHandler(controller.resetPassword));
+
+/**
+ * @swagger
+ * /auth/change-password:
+ *   post:
+ *     tags: [Auth]
+ *     summary: Change password for authenticated user
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           example:
+ *             currentPassword: OldPass123!
+ *             newPassword: NewPass123!
+ *     responses:
+ *       200:
+ *         description: Password changed successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success: { type: boolean, example: true }
+ *                 message: { type: string, example: Contraseña actualizada correctamente }
+ */
+authRouter.post('/change-password', authenticate, sensitiveUserRateLimiter, asyncHandler(controller.changePassword));
+
+authRouter.post('/users', authenticate, requireRole('ADMIN'), sensitiveUserRateLimiter, asyncHandler(controller.createUser));
+authRouter.patch('/users/:id/status', authenticate, requireRole('ADMIN'), sensitiveUserRateLimiter, asyncHandler(controller.updateUserStatus));
+authRouter.patch('/users/:id', authenticate, requireRole('ADMIN'), asyncHandler(controller.updateUser));
+authRouter.delete('/users/:id', authenticate, requireRole('ADMIN'), sensitiveUserRateLimiter, asyncHandler(controller.deleteUser));
+
+/**
+ * @swagger
+ * /auth/permissions/:id/status:
+ *   patch:
+ *     tags: [Auth]
+ *     summary: Toggle permission status
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           example:
+ *             estado: ACTIVO
+ *     responses:
+ *       200:
+ *         description: Permission status updated
+ */
+authRouter.patch('/permissions/:id/status', authenticate, requireRole('ADMIN'), asyncHandler(controller.updatePermissionStatus));
+
+/**
+ * @swagger
+ * /auth/roles/:id/status:
+ *   patch:
+ *     tags: [Auth]
+ *     summary: Toggle role status
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *           example: ADMIN
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           example:
+ *             estado: Activo
+ *     responses:
+ *       200:
+ *         description: Role status updated
+ */
+authRouter.patch('/roles/:id/status', authenticate, requireRole('ADMIN'), asyncHandler(controller.updateRoleStatus));

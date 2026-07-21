@@ -5,12 +5,13 @@ export interface NotificationFilters {
   leida?: boolean;
   page?: number;
   limit?: number;
+  cursor?: string;
   sort?: 'createdAt' | 'leida';
   order?: 'asc' | 'desc';
 }
 
 export interface NotificationRepository {
-  list(filters?: NotificationFilters): Promise<{ data: Notification[]; meta: { total: number; page: number; limit: number } }>;
+  list(filters?: NotificationFilters): Promise<{ data: Notification[]; meta: { total: number; page?: number; limit: number; nextCursor?: string } }>;
   getById(id: string): Promise<Notification | null>;
   create(input: { tipo: NotificationType; titulo: string; mensaje: string; usuarioId?: string }): Promise<Notification>;
   markAsRead(id: string): Promise<Notification>;

@@ -1,9 +1,12 @@
 import cors from 'cors';
+import cookieParser from 'cookie-parser';
 import express, { Express, Request, Response } from 'express';
+import path from 'path';
 import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
 import { randomUUID } from 'node:crypto';
 import { env } from './env';
+import { asyncHandler } from '../shared/presentation/http/asyncHandler';
 import { errorHandler } from '../shared/presentation/http/errorHandler';
 import { authRouter } from '../modules/auth/presentation/routes/auth.routes';
 import { catalogRouter } from '../modules/catalog/presentation/routes/catalog.routes';
@@ -11,8 +14,21 @@ import { customerRouter } from '../modules/customers/presentation/routes/custome
 import { orderRouter } from '../modules/orders/presentation/routes/order.routes';
 import { stockRouter } from '../modules/stock/presentation/routes/stock.routes';
 import { productionRouter } from '../modules/production/presentation/routes/production.routes';
+import { controlPrendaRouter } from '../modules/control-prendas/presentation/routes/controlPrenda.routes';
 import { notificationRouter } from '../modules/notifications/presentation/routes/notification.routes';
+import { alertRouter } from '../modules/alerts/presentation/routes/alert.routes';
 import { webhookRouter } from '../modules/webhooks/presentation/routes/webhook.routes';
+import { paymentsRoutes } from '../modules/payments/presentation/routes/payments.routes';
+import { receiptsRoutes } from '../modules/receipts/presentation/routes/receipts.routes';
+import { commissionsRoutes } from '../modules/commissions/presentation/routes/commissions.routes';
+import { companyRoutes } from '../modules/company/presentation/routes/company.routes';
+import { deliveryRouter } from '../modules/deliveries/presentation/routes/delivery.routes';
+import { cmsRoutes } from '../modules/cms/presentation/routes/cms.routes';
+import { contactRoutes } from '../modules/contact/presentation/routes/contact.routes';
+import { auditRouter } from '../modules/audit/presentation/routes/audit.routes';
+import { reportRouter } from '../modules/reports/presentation/routes/report.routes';
+import { returnRouter } from '../modules/returns/presentation/routes/return.routes';
+import { healthRouter } from '../modules/health/presentation/routes/health.routes';
 import { userRateLimiter } from '../modules/shared/presentation/middlewares/userRateLimiter';
 import { redisUserRateLimiter } from '../modules/shared/presentation/middlewares/redisUserRateLimiter';
 import { metricsMiddleware, metricsEndpoint } from '../modules/shared/presentation/middlewares/metrics';
@@ -60,7 +76,23 @@ export function createApp(): Express {
     })
   );
 
-  app.use(cors({ origin: env.CORS_ORIGIN.split(',').map((o) => o.trim()), credentials: true }));
+  const corsOrigins = env.CORS_ORIGIN.split(',').map((o) => o.trim());
+  const isDev = env.NODE_ENV === 'development';
+  app.use(cors({
+    origin: (origin, callback) => {
+      if (isDev) {
+        return callback(null, true);
+      }
+      if (!origin || corsOrigins.includes(origin)) {
+        callback(null, true);
+      } else {
+        callback(new Error('Not allowed by CORS'));
+      }
+    },
+    credentials: true,
+  }));
+
+  app.use(cookieParser());
 
   app.use((req: Request, res: Response, next) => {
     const start = Date.now();
@@ -80,6 +112,7 @@ export function createApp(): Express {
   });
 
   app.use(express.json({ limit: '2mb' }));
+  app.use(express.static(path.resolve(process.cwd(), 'uploads')));
 
   app.use(sanitizeInput);
   app.use(idempotency);
@@ -89,7 +122,7 @@ export function createApp(): Express {
   app.use(
     rateLimit({
       windowMs: 15 * 60 * 1000,
-      max: env.RATE_LIMIT_MAX,
+      max: env.NODE_ENV === 'development' ? 100000 : env.RATE_LIMIT_MAX,
       standardHeaders: true,
       legacyHeaders: false,
       message: { success: false, error: 'too_many_requests', message: 'Demasiadas solicitudes' },
@@ -98,14 +131,14 @@ export function createApp(): Express {
 
   if (env.NODE_ENV === 'test') {
     app.use(userRateLimiter);
-  } else {
-    app.use(redisUserRateLimiter);
+  } else if (env.NODE_ENV === 'production') {
+    app.use(asyncHandler(redisUserRateLimiter));
   }
 
   app.get('/health', async (_req: Request, res: Response) => {
     try {
       const health = await getHealthStatus();
-      const statusCode = health.status === 'healthy' ? 200 : health.status === 'degraded' ? 503 : 503;
+      const statusCode = health.status === 'healthy' ? 200 : health.status === 'degraded' ? 200 : 503;
       res.status(statusCode).json({ success: statusCode === 200, data: health });
     } catch (error) {
       logger.error('Health check failed', { error: (error as Error).message });
@@ -113,16 +146,63 @@ export function createApp(): Express {
     }
   });
 
+  app.get('/health/database', async (_req: Request, res: Response) => {
+    try {
+      const result = await getHealthStatus();
+      res.json({ success: true, data: { database: result.checks.database, timestamp: result.timestamp } });
+    } catch (error) {
+      logger.error('Health check database failed', { error: (error as Error).message });
+      res.status(503).json({ success: false, data: { database: { status: 'unhealthy', error: (error as Error).message }, timestamp: new Date().toISOString() } });
+    }
+  });
+
+  app.get('/health/redis', async (_req: Request, res: Response) => {
+    try {
+      const result = await getHealthStatus();
+      res.json({ success: true, data: { redis: result.checks.redis, timestamp: result.timestamp } });
+    } catch (error) {
+      logger.error('Health check redis failed', { error: (error as Error).message });
+      res.status(503).json({ success: false, data: { redis: { status: 'unhealthy', error: (error as Error).message }, timestamp: new Date().toISOString() } });
+    }
+  });
+
+  app.get('/health/memory', async (_req: Request, res: Response) => {
+    try {
+      const result = await getHealthStatus();
+      res.json({ success: true, data: { memory: result.checks.memory, timestamp: result.timestamp } });
+    } catch (error) {
+      logger.error('Health check memory failed', { error: (error as Error).message });
+      res.status(503).json({ success: false, data: { memory: { status: 'unhealthy', error: (error as Error).message }, timestamp: new Date().toISOString() } });
+    }
+  });
+
   const allowedIps = new Set(env.METRICS_ALLOWED_IPS.split(',').map((ip) => ip.trim()));
   app.get('/metrics', (req: Request, res: Response) => {
-    if (!allowedIps.has(req.ip || '')) {
+    if (env.NODE_ENV === 'production') {
+      const token = req.get('X-Metrics-Token');
+      if (!env.METRICS_SECRET || token !== env.METRICS_SECRET) {
+        return res.status(403).json({ success: false, error: 'forbidden', message: 'Acceso denegado' });
+      }
+    } else if (!allowedIps.has(req.ip || '')) {
       return res.status(403).json({ success: false, error: 'forbidden', message: 'Acceso denegado' });
     }
     return metricsEndpoint(req, res);
   });
 
   app.use('/api/v1/notifications', notificationRouter);
+  app.use('/api/v1/alerts', alertRouter);
   app.use('/api/v1/webhooks', webhookRouter);
+  app.use('/api/v1/payments', paymentsRoutes);
+  app.use('/api/v1/receipts', receiptsRoutes);
+  app.use('/api/v1/commissions', commissionsRoutes);
+  app.use('/api/v1/company', companyRoutes);
+  app.use('/api/v1/deliveries', deliveryRouter);
+  app.use('/api/v1/cms', cmsRoutes);
+  app.use('/api/v1/contact', contactRoutes);
+  app.use('/api/v1/audit', auditRouter);
+  app.use('/api/v1/access-logs', auditRouter);
+  app.use('/api/v1/reports', reportRouter);
+  app.use('/api/v1/returns', returnRouter);
 
   app.use('/api/v1/auth', authRouter);
   app.use('/api/v1/catalog', catalogRouter);
@@ -130,8 +210,13 @@ export function createApp(): Express {
   app.use('/api/v1/orders', orderRouter);
   app.use('/api/v1/stock', stockRouter);
   app.use('/api/v1/production', productionRouter);
+  app.use('/api/v1/production', controlPrendaRouter);
+  app.use('/health', healthRouter);
+  app.use('/api/v1/health', healthRouter);
 
-  setupSwagger(app);
+  if (env.NODE_ENV !== 'production') {
+    setupSwagger(app);
+  }
 
   app.use((_req, res) => {
     res.status(404).json({ success: false, error: 'not_found', message: 'Ruta no encontrada' });

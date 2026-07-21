@@ -1,14 +1,14 @@
-import type { DomainEvent } from '@/shared/application/EventBus';
-import { WebhookSubscription } from '@/modules/webhooks/domain/entities/WebhookSubscription';
-import { WebhookSubscriptionRepository } from '@/modules/webhooks/domain/repositories/WebhookSubscriptionRepository';
-import { logger } from '@/shared/infrastructure/logger';
+import type { DomainEvent } from '../../../shared/application/EventBus';
+import { WebhookSubscription } from '../domain/entities/WebhookSubscription';
+import { WebhookSubscriptionRepository } from '../domain/repositories/WebhookSubscriptionRepository';
+import { logger } from '../../../shared/infrastructure/logger';
 import { createHmac, randomUUID } from 'node:crypto';
 
 export class WebhookDispatcher {
   constructor(private readonly repo: WebhookSubscriptionRepository) {}
 
   async dispatch(event: DomainEvent): Promise<void> {
-    const subscriptions = await this.repo.list({ active: true });
+    const { data: subscriptions } = await this.repo.list({ active: true, limit: 1000 });
     const matched = subscriptions.filter((sub) => sub.matchesEvent(event.type));
 
     for (const sub of matched) {

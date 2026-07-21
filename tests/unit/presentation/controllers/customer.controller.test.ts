@@ -35,7 +35,7 @@ describe('customer.controller', () => {
     expect(res.json).toHaveBeenCalled();
   });
 
-  it('should return customer by id', async () => {
+  it('should return customer by id with HATEOAS links', async () => {
     const req = mockReq({ params: { id: '1' } });
     const res = mockRes();
     const { customerUseCases } = await import('@/modules/customers/infrastructure/container/customerContainer');
@@ -45,10 +45,13 @@ describe('customer.controller', () => {
 
     expect(customerUseCases.getCustomerById.execute).toHaveBeenCalledWith('1');
     expect(res.json).toHaveBeenCalled();
+    const jsonCall = res.json.mock.calls[0][0];
+    expect(jsonCall.data).toHaveProperty('_links');
+    expect(jsonCall.data._links.self).toBe('/api/v1/customers/1');
   });
 
   it('should create customer', async () => {
-    const req = mockReq({ body: { nombre: 'Juan', tel: '3001234567', nit: '900123456-7', cupoTotal: 500000, estado: 'ACTIVO' } });
+    const req = mockReq({ body: { nombre: 'Juan', ciudad: 'Bogotá', tel: '3001234567', nit: '900123456-7', cupoTotal: 500000, estado: 'Activo' } });
     const res = mockRes();
     const { customerUseCases } = await import('@/modules/customers/infrastructure/container/customerContainer');
     (customerUseCases.createCustomer.execute as any).mockResolvedValue({ id: '1', nombre: 'Juan' });

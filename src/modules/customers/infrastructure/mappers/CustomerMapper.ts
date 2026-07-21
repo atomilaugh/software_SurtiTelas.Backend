@@ -12,7 +12,7 @@ type CustomerRow = {
   cupoUsado: { toNumber(): number };
   deudaVencida: { toNumber(): number };
   isTrustedCustomer: boolean;
-  estado: CustomerStatus;
+  estado: 'ACTIVO' | 'INACTIVO';
   _count: { orders: number };
 };
 
@@ -20,8 +20,8 @@ export function toCustomerData(row: CustomerRow): CustomerData {
   return {
     id: row.id,
     nombre: row.nombre,
-    ciudad: row.ciudad ?? undefined,
-    tel: row.telefono ?? undefined,
+    ciudad: row.ciudad ?? '',
+    tel: row.telefono ?? '',
     asesorId: row.asesorId ?? undefined,
     asesor: row.asesor?.nombre ?? '',
     nit: row.nit ?? undefined,
@@ -29,12 +29,12 @@ export function toCustomerData(row: CustomerRow): CustomerData {
     cupoUsado: row.cupoUsado.toNumber(),
     deudaVencida: row.deudaVencida.toNumber(),
     isTrustedCustomer: row.isTrustedCustomer,
-    estado: row.estado,
+    estado: row.estado === 'ACTIVO' ? 'Activo' : 'Inactivo',
     pedidos: row._count.orders,
   };
 }
 
 export const STATUS_TO_DB: Record<CustomerStatus, 'ACTIVO' | 'INACTIVO'> = {
-  ACTIVO: 'ACTIVO',
-  INACTIVO: 'INACTIVO',
+  Activo: 'ACTIVO',
+  Inactivo: 'INACTIVO',
 };

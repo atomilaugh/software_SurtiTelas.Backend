@@ -34,12 +34,12 @@ describe('CustomerMapper.toCustomerData', () => {
       cupoUsado: 30000,
       deudaVencida: 5000,
       isTrustedCustomer: true,
-      estado: 'ACTIVO',
+      estado: 'Activo',
       pedidos: 4,
     });
   });
 
-  it('returns undefined for nullable fields', () => {
+  it('returns empty strings for nullable fields', () => {
     const data = toCustomerData({
       ...row,
       ciudad: null,
@@ -48,14 +48,14 @@ describe('CustomerMapper.toCustomerData', () => {
       asesor: null,
       nit: null,
     });
-    expect(data.ciudad).toBeUndefined();
-    expect(data.tel).toBeUndefined();
+    expect(data.ciudad).toBe('');
+    expect(data.tel).toBe('');
     expect(data.asesorId).toBeUndefined();
     expect(data.asesor).toBe('');
     expect(data.nit).toBeUndefined();
   });
 
   it('exposes STATUS_TO_DB mapping', () => {
-    expect(STATUS_TO_DB).toEqual({ ACTIVO: 'ACTIVO', INACTIVO: 'INACTIVO' });
+    expect(STATUS_TO_DB).toEqual({ Activo: 'ACTIVO', Inactivo: 'INACTIVO' });
   });
 });

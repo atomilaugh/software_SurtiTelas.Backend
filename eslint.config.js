@@ -3,7 +3,7 @@ const tseslint = require('typescript-eslint');
 
 module.exports = tseslint.config(
   {
-    ignores: ['dist/**', 'node_modules/**', 'prisma/migrations/**', 'eslint.config.js'],
+    ignores: ['dist/**', 'node_modules/**', 'prisma/migrations/**', 'eslint.config.js', '*.js', 'scripts/**', '.kilo/**'],
   },
   eslint.configs.recommended,
   ...tseslint.configs.recommended,

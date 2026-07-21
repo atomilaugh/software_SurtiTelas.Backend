@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { PositiveNumberSchema, PositiveIntegerSchema } from '@/shared/presentation/validators';
 
 export const CreateOrderSchema = z.object({
   clienteId: z.string().min(1, 'clienteId es obligatorio'),
@@ -8,11 +9,11 @@ export const CreateOrderSchema = z.object({
       z.object({
         productId: z.string().optional(),
         nombre: z.string().min(1, 'El item requiere nombre'),
-        precio: z.number().nonnegative('Precio no negativo'),
-        cantidad: z.number().int().positive('Cantidad positiva'),
+        precio: PositiveNumberSchema,
+        cantidad: PositiveIntegerSchema,
       })
     )
-    .min(1, 'El pedido requiere al menos un item'),
+    .optional(),
   prioridad: z.enum(['Estándar', 'Prioritario']).optional(),
   observaciones: z.string().optional(),
 });
@@ -31,6 +32,23 @@ export const UpdateOrderStatusSchema = z.object({
 
 export const AssignDomiciliarioSchema = z.object({
   domiciliarioId: z.string().min(1, 'domiciliarioId es obligatorio'),
+});
+
+export const UpdateOrderFullSchema = z.object({
+  clienteId: z.string().min(1).optional(),
+  asesorId: z.string().min(1).optional(),
+  prioridad: z.enum(['Estándar', 'Prioritario']).optional(),
+  observaciones: z.string().optional(),
+  itemsList: z
+    .array(
+      z.object({
+        productId: z.string().optional(),
+        nombre: z.string().min(1),
+        precio: PositiveNumberSchema,
+        cantidad: PositiveIntegerSchema,
+      })
+    )
+    .optional(),
 });
 
 export const OrderFiltersSchema = z.object({

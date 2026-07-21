@@ -160,7 +160,7 @@ test.describe('E2E - Contract: Order', () => {
         cupoUsado: 0,
         deudaVencida: 0,
         isTrustedCustomer: false,
-        estado: 'ACTIVO',
+        estado: 'Activo',
       },
     });
 

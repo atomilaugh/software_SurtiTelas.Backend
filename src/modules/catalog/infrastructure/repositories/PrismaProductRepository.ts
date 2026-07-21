@@ -21,6 +21,17 @@ export class PrismaProductRepository implements ProductRepository {
       ];
     }
     if (filters.categoriaId) where.categoriaId = filters.categoriaId;
+    else if (filters.categoria) {
+      const categoria = await this.prisma.category.findFirst({
+        where: {
+          OR: [
+            { nombre: { contains: filters.categoria, mode: 'insensitive' } },
+            { slug: { contains: filters.categoria, mode: 'insensitive' } },
+          ],
+        },
+      });
+      if (categoria) where.categoriaId = categoria.id;
+    }
     if (filters.publicado !== undefined) where.publicado = filters.publicado;
     if (filters.destacado !== undefined) where.destacado = filters.destacado;
 
@@ -39,12 +50,15 @@ export class PrismaProductRepository implements ProductRepository {
         ],
       };
 
-      const rows = await this.prisma.product.findMany({
-        where: cursorWhere,
-        include: { categoria: true },
-        orderBy,
-        take: limit + 1,
-      });
+      const [rows, total] = await this.prisma.$transaction([
+        this.prisma.product.findMany({
+          where: cursorWhere,
+          include: { categoria: true },
+          orderBy,
+          take: limit + 1,
+        }),
+        this.prisma.product.count({ where }),
+      ]);
 
       const hasMore = rows.length > limit;
       const data = hasMore ? rows.slice(0, limit) : rows;
@@ -52,7 +66,7 @@ export class PrismaProductRepository implements ProductRepository {
 
       return {
         data: data.map((r) => new Product(toProductData(r))),
-        meta: { total: 0, page: 1, limit, nextCursor },
+        meta: { total, page: 1, limit, nextCursor },
       };
     }
 

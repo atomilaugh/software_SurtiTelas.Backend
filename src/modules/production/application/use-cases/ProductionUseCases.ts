@@ -1,5 +1,6 @@
 import type {
   CreateWorkshopInput,
+  UpdateWorkshopInput,
   WorkshopFilters,
   WorkshopRepository,
 } from '../../domain/repositories/WorkshopRepository';
@@ -11,6 +12,13 @@ export class RegisterWorkshop {
   constructor(private readonly repo: WorkshopRepository) {}
   execute(input: CreateWorkshopInput) {
     return this.repo.create(input);
+  }
+}
+
+export class UpdateWorkshop {
+  constructor(private readonly repo: WorkshopRepository) {}
+  execute(id: string, changes: UpdateWorkshopInput) {
+    return this.repo.update(id, changes);
   }
 }
 

@@ -65,4 +65,45 @@ describe('Auth Integration', () => {
     expect(response.body.success).toBe(true);
     expect(Array.isArray(response.body.data)).toBe(true);
   });
+
+  it('should request password reset (forgot-password)', async () => {
+    const response = await request(app)
+      .post('/api/v1/auth/forgot-password')
+      .send({ email: 'admin@surtitelas.com' });
+
+    expect(response.status).toBe(200);
+    expect(response.body.success).toBe(true);
+    expect(response.body.message).toContain('Si el correo existe');
+  });
+
+  it('should change password for authenticated user', async () => {
+    const token = await getAuthToken(app);
+
+    const response = await request(app)
+      .post('/api/v1/auth/change-password')
+      .set('Authorization', `Bearer ${token}`)
+      .send({
+        currentPassword: 'SurtiTelas2025*',
+        newPassword: 'NuevaPass123!',
+      });
+
+    expect(response.status).toBe(200);
+    expect(response.body.success).toBe(true);
+    expect(response.body.message).toContain('Contraseña actualizada');
+  });
+
+  it('should reject wrong current password on change-password', async () => {
+    const token = await getAuthToken(app);
+
+    const response = await request(app)
+      .post('/api/v1/auth/change-password')
+      .set('Authorization', `Bearer ${token}`)
+      .send({
+        currentPassword: 'WrongPassword123!',
+        newPassword: 'NuevaPass123!',
+      });
+
+    expect(response.status).toBe(401);
+    expect(response.body.success).toBe(false);
+  });
 });

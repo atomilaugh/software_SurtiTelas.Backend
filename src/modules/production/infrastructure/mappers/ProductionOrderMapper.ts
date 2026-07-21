@@ -28,9 +28,23 @@ type ProductionOrderRow = {
   colores: string[];
   curvaTallas: unknown;
   notasTecnicas: string | null;
+  pedido?: {
+    id: string;
+    numero: string;
+    clienteNombre: string;
+    prioridad: string;
+    total: unknown;
+    items: Array<{
+      nombre: string;
+      precio: unknown;
+      cantidad: number;
+    }>;
+  } | null;
 };
 
 export function toProductionOrderData(row: ProductionOrderRow): ProductionOrderData {
+  const pedido = row.pedido ?? null;
+  const primerItem = pedido?.items?.[0];
   return {
     id: row.id,
     pedidoId: row.pedidoId ?? undefined,
@@ -46,6 +60,11 @@ export function toProductionOrderData(row: ProductionOrderRow): ProductionOrderD
     colores: row.colores,
     curvaTallas: (row.curvaTallas as Record<string, number>) ?? undefined,
     notasTecnicas: row.notasTecnicas ?? undefined,
+    pedidoNumero: pedido?.numero,
+    pedidoCliente: pedido?.clienteNombre,
+    pedidoPrioridad: pedido?.prioridad,
+    pedidoItemNombre: primerItem?.nombre,
+    pedidoTotal: pedido?.total ? Number(pedido.total) : undefined,
   };
 }
 

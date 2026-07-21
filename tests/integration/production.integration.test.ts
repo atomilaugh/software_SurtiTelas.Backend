@@ -54,4 +54,31 @@ describe('Production Integration', () => {
     expect(response.body.success).toBe(true);
     expect(response.body.data.referencia).toBe('PROD-INT-001');
   });
+
+  it('should update a workshop', async () => {
+    const createResponse = await request(app)
+      .post('/api/v1/production/workshops')
+      .set('Authorization', `Bearer ${token}`)
+      .send({
+        nombre: 'Taller Actualizar',
+        estado: 'ACTIVO',
+      });
+
+    expect(createResponse.status).toBe(201);
+    const workshopId = createResponse.body.data.id;
+
+    const updateResponse = await request(app)
+      .patch(`/api/v1/production/workshops/${workshopId}`)
+      .set('Authorization', `Bearer ${token}`)
+      .send({
+        nombre: 'Taller Actualizado',
+        capacidad: 50,
+      });
+
+    expect(updateResponse.status).toBe(200);
+    expect(updateResponse.body.success).toBe(true);
+    expect(updateResponse.body.data.nombre).toBe('Taller Actualizado');
+    expect(updateResponse.body.data.capacidad).toBe(50);
+    expect(updateResponse.body.data.id).toBe(workshopId);
+  });
 });

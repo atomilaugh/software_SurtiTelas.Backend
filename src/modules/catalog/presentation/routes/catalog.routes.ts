@@ -3,6 +3,8 @@ import { asyncHandler } from '../../../../shared/presentation/http/asyncHandler'
 import { authenticate } from '../../../auth/presentation/middlewares/authenticate';
 import { requirePermission, requireRole } from '../../../auth/presentation/middlewares/authorize';
 import { cacheMiddleware } from '../../../../modules/shared/presentation/middlewares/cache';
+import { sensitiveUserRateLimiter } from '../../../../modules/shared/presentation/middlewares/sensitiveUserRateLimiter';
+import { upload } from '../../../../modules/shared/presentation/middlewares/upload';
 import type { Request, Response, NextFunction } from 'express';
 import * as controller from '../controllers/catalog.controller';
 
@@ -32,10 +34,10 @@ import * as controller from '../controllers/catalog.controller';
  */
 export const catalogRouter = Router();
 
-const cache60s = async (req: Request, res: Response, next: NextFunction) => {
+const cache60s = asyncHandler(async (req: Request, res: Response, next: NextFunction) => {
   const middleware = await cacheMiddleware(60_000);
   return middleware(req, res, next);
-};
+});
 
 catalogRouter.get('/products', cache60s, asyncHandler(controller.listProducts));
 
@@ -108,6 +110,7 @@ catalogRouter.post(
   '/products',
   authenticate,
   requirePermission('catalog:create'),
+  sensitiveUserRateLimiter,
   asyncHandler(controller.createProduct)
 );
 
@@ -148,6 +151,7 @@ catalogRouter.patch(
   '/products/:ref',
   authenticate,
   requirePermission('catalog:update'),
+  sensitiveUserRateLimiter,
   asyncHandler(controller.updateProduct)
 );
 
@@ -179,6 +183,7 @@ catalogRouter.delete(
   '/products/:ref',
   authenticate,
   requirePermission('catalog:delete'),
+  sensitiveUserRateLimiter,
   asyncHandler(controller.deleteProduct)
 );
 
@@ -212,6 +217,7 @@ catalogRouter.post(
   '/products/:ref/publish',
   authenticate,
   requirePermission('catalog:publish'),
+  sensitiveUserRateLimiter,
   asyncHandler(controller.publishProduct)
 );
 
@@ -245,6 +251,7 @@ catalogRouter.post(
   '/products/:ref/unpublish',
   authenticate,
   requirePermission('catalog:publish'),
+  sensitiveUserRateLimiter,
   asyncHandler(controller.unpublishProduct)
 );
 
@@ -310,5 +317,36 @@ catalogRouter.post(
   '/categories',
   authenticate,
   requireRole('ADMIN'),
+  sensitiveUserRateLimiter,
   asyncHandler(controller.createCategory)
 );
+
+/**
+ * @swagger
+ * /catalog/products/{ref}/images:
+ *   post:
+ *     tags: [Catalog]
+ *     summary: Upload product image
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: ref
+ *         required: true
+ *         schema:
+ *           type: string
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         multipart/form-data:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               file:
+ *                 type: string
+ *                 format: binary
+ *     responses:
+ *       200:
+ *         description: Image uploaded successfully
+ */
+catalogRouter.post('/products/:ref/images', authenticate, requirePermission('catalog:update'), upload.single('file'), asyncHandler(controller.uploadProductImage));

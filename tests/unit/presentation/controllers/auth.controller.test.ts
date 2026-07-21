@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { Request, Response } from 'express';
-import { login, register, refresh, logout, me, listUsers, listPermissions, createPermission, listRolePermissions, assignPermissionToRole, removePermissionFromRole } from '@/modules/auth/presentation/controllers/auth.controller';
+import { login, register, refresh, logout, me, listUsers, listPermissions, createPermission, listRolePermissions, assignPermissionToRole, removePermissionFromRole, enableTwoFactor, verifyTwoFactor, disableTwoFactor, forgotPassword, resetPassword, changePassword } from '@/modules/auth/presentation/controllers/auth.controller';
 
 vi.mock('@/modules/auth/infrastructure/container/authContainer', () => ({
   authUseCases: {
@@ -15,6 +15,12 @@ vi.mock('@/modules/auth/infrastructure/container/authContainer', () => ({
     getRolePermissions: { execute: vi.fn() },
     assignPermissionToRole: { execute: vi.fn() },
     removePermissionFromRole: { execute: vi.fn() },
+    enableTwoFactor: { execute: vi.fn() },
+    verifyTwoFactor: { execute: vi.fn() },
+    disableTwoFactor: { execute: vi.fn() },
+    forgotPassword: { execute: vi.fn() },
+    resetPassword: { execute: vi.fn() },
+    changePassword: { execute: vi.fn() },
   },
 }));
 
@@ -23,6 +29,7 @@ const mockRes = () => {
   const res: Partial<Response> = {
     status: vi.fn().mockReturnThis(),
     json: vi.fn().mockReturnThis(),
+    send: vi.fn().mockReturnThis(),
   };
   return res as Response;
 };
@@ -157,6 +164,78 @@ describe('auth.controller', () => {
     await removePermissionFromRole(req, res);
 
     expect(authUseCases.removePermissionFromRole.execute).toHaveBeenCalledWith('ADMIN', 'perm-1');
+    expect(res.status).toHaveBeenCalledWith(204);
+  });
+
+  it('enableTwoFactor should call use case with user id', async () => {
+    const req = mockReq();
+    const res = mockRes();
+    const { authUseCases } = await import('@/modules/auth/infrastructure/container/authContainer');
+    (authUseCases.enableTwoFactor.execute as any).mockResolvedValue({ secret: 'secret', otpauthUrl: 'otpauth://...' });
+
+    await enableTwoFactor(req, res);
+
+    expect(authUseCases.enableTwoFactor.execute).toHaveBeenCalledWith('user-1');
+    expect(res.json).toHaveBeenCalled();
+  });
+
+  it('verifyTwoFactor should call use case with tempToken and code', async () => {
+    const req = mockReq({ body: { tempToken: 'temp-token', code: '123456' } });
+    const res = mockRes();
+    const { authUseCases } = await import('@/modules/auth/infrastructure/container/authContainer');
+    (authUseCases.verifyTwoFactor.execute as any).mockResolvedValue({ accessToken: 'access', refreshToken: 'refresh', user: { id: '1' } });
+
+    await verifyTwoFactor(req, res);
+
+    expect(authUseCases.verifyTwoFactor.execute).toHaveBeenCalledWith({ tempToken: 'temp-token', code: '123456' });
+    expect(res.json).toHaveBeenCalled();
+  });
+
+  it('disableTwoFactor should call use case with user id', async () => {
+    const req = mockReq();
+    const res = mockRes();
+    const { authUseCases } = await import('@/modules/auth/infrastructure/container/authContainer');
+    (authUseCases.disableTwoFactor.execute as any).mockResolvedValue(undefined);
+
+    await disableTwoFactor(req, res);
+
+    expect(authUseCases.disableTwoFactor.execute).toHaveBeenCalledWith('user-1');
+    expect(res.json).toHaveBeenCalled();
+  });
+
+  it('forgotPassword should call use case with email', async () => {
+    const req = mockReq({ body: { email: 'test@test.com' } });
+    const res = mockRes();
+    const { authUseCases } = await import('@/modules/auth/infrastructure/container/authContainer');
+    (authUseCases.forgotPassword.execute as any).mockResolvedValue({ message: 'Si el correo existe, recibirás instrucciones para restablecer tu contraseña' });
+
+    await forgotPassword(req, res);
+
+    expect(authUseCases.forgotPassword.execute).toHaveBeenCalledWith('test@test.com');
+    expect(res.json).toHaveBeenCalled();
+  });
+
+  it('resetPassword should call use case with token and newPassword', async () => {
+    const req = mockReq({ body: { token: 'reset-token', newPassword: 'NewPass123!' } });
+    const res = mockRes();
+    const { authUseCases } = await import('@/modules/auth/infrastructure/container/authContainer');
+    (authUseCases.resetPassword.execute as any).mockResolvedValue(undefined);
+
+    await resetPassword(req, res);
+
+    expect(authUseCases.resetPassword.execute).toHaveBeenCalledWith('reset-token', 'NewPass123!');
+    expect(res.json).toHaveBeenCalled();
+  });
+
+  it('changePassword should call use case with user id and passwords', async () => {
+    const req = mockReq({ body: { currentPassword: 'OldPass123!', newPassword: 'NewPass123!' } });
+    const res = mockRes();
+    const { authUseCases } = await import('@/modules/auth/infrastructure/container/authContainer');
+    (authUseCases.changePassword.execute as any).mockResolvedValue(undefined);
+
+    await changePassword(req, res);
+
+    expect(authUseCases.changePassword.execute).toHaveBeenCalledWith('user-1', 'OldPass123!', 'NewPass123!');
     expect(res.json).toHaveBeenCalled();
   });
 });

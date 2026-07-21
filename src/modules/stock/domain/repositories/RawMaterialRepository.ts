@@ -26,12 +26,13 @@ export interface RawMaterialFilters {
   necesitaReposicion?: boolean;
   page?: number;
   limit?: number;
+  cursor?: string;
   sort?: 'nombre' | 'stockActual' | 'precioUnitario';
   order?: 'asc' | 'desc';
 }
 
 export interface RawMaterialRepository {
-  list(filters?: RawMaterialFilters): Promise<{ data: RawMaterial[]; meta: { total: number; page: number; limit: number } }>;
+  list(filters?: RawMaterialFilters): Promise<{ data: RawMaterial[]; meta: { total: number; page?: number; limit: number; nextCursor?: string } }>;
   getById(id: string): Promise<RawMaterial | null>;
   create(input: CreateRawMaterialInput): Promise<RawMaterial>;
   update(id: string, changes: UpdateRawMaterialInput): Promise<RawMaterial>;

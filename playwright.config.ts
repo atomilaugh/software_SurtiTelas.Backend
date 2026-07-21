@@ -9,9 +9,11 @@ export default defineConfig({
   workers: 1,
   reporter: 'html',
   webServer: {
-    command: 'npm run start',
-    url: 'http://localhost:3000/api/v1/auth/login',
+    command: 'npx tsx src/server.ts',
+    url: 'http://localhost:3000/health',
     reuseExistingServer: !process.env.CI,
+    timeout: 120000,
+    env: { PORT: '3000', NODE_ENV: 'development' },
   },
   use: {
     baseURL: 'http://localhost:3000',

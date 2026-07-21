@@ -38,6 +38,18 @@ describe('stock.controller', () => {
     expect(res.json).toHaveBeenCalled();
   });
 
+  it('listSuppliers should support cursor pagination', async () => {
+    const req = mockReq({ query: { limit: 10, cursor: 'test-cursor' } });
+    const res = mockRes();
+    const { stockUseCases } = await import('@/modules/stock/infrastructure/container/stockContainer');
+    (stockUseCases.getSuppliers.execute as any).mockResolvedValue({ data: [], meta: { total: 0, page: 1, limit: 10, nextCursor: 'next-cursor' } });
+
+    await listSuppliers(req, res);
+
+    expect(stockUseCases.getSuppliers.execute).toHaveBeenCalledWith({ limit: 10, cursor: 'test-cursor' });
+    expect(res.json).toHaveBeenCalled();
+  });
+
   it('createSupplier should create supplier', async () => {
     const req = mockReq({ body: { nombre: 'Proveedor Test', nit: '900123456-1' } });
     const res = mockRes();
@@ -70,6 +82,18 @@ describe('stock.controller', () => {
     await listRawMaterials(req, res);
 
     expect(stockUseCases.getRawMaterials.execute).toHaveBeenCalled();
+  });
+
+  it('listRawMaterials should support cursor pagination', async () => {
+    const req = mockReq({ query: { limit: 10, cursor: 'test-cursor' } });
+    const res = mockRes();
+    const { stockUseCases } = await import('@/modules/stock/infrastructure/container/stockContainer');
+    (stockUseCases.getRawMaterials.execute as any).mockResolvedValue({ data: [], meta: { total: 0, page: 1, limit: 10, nextCursor: 'next-cursor' } });
+
+    await listRawMaterials(req, res);
+
+    expect(stockUseCases.getRawMaterials.execute).toHaveBeenCalledWith({ limit: 10, cursor: 'test-cursor' });
+    expect(res.json).toHaveBeenCalled();
   });
 
   it('createRawMaterial should create raw material', async () => {
@@ -115,6 +139,18 @@ describe('stock.controller', () => {
     await listMovements(req, res);
 
     expect(stockUseCases.getMovements.execute).toHaveBeenCalledWith({ page: 1, limit: 10 });
+  });
+
+  it('listMovements should support cursor pagination', async () => {
+    const req = mockReq({ query: { limit: 10, cursor: 'test-cursor' } });
+    const res = mockRes();
+    const { stockUseCases } = await import('@/modules/stock/infrastructure/container/stockContainer');
+    (stockUseCases.getMovements.execute as any).mockResolvedValue({ data: [], meta: { total: 0, page: 1, limit: 10, nextCursor: 'next-cursor' } });
+
+    await listMovements(req, res);
+
+    expect(stockUseCases.getMovements.execute).toHaveBeenCalledWith({ limit: 10, cursor: 'test-cursor' });
+    expect(res.json).toHaveBeenCalled();
   });
 
   it('getStockAlerts should return stock alerts', async () => {

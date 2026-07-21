@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { asyncHandler } from '../../../../shared/presentation/http/asyncHandler';
 import { authenticate } from '../../../auth/presentation/middlewares/authenticate';
 import { requirePermission, requireRole } from '../../../auth/presentation/middlewares/authorize';
+import { sensitiveUserRateLimiter } from '../../../../modules/shared/presentation/middlewares/sensitiveUserRateLimiter';
 import * as controller from '../controllers/order.controller';
 
 /**
@@ -36,20 +37,37 @@ orderRouter.use(authenticate);
 
 /**
  * @swagger
- * /orders/me:
+ * /orders/dashboard:
  *   get:
  *     tags: [Orders]
- *     summary: Get orders for current client
+ *     summary: Get dashboard metrics
  *     security:
  *       - bearerAuth: []
  *     responses:
  *       200:
- *         description: Paginated orders for current user
+ *         description: Dashboard metrics
  *         content:
  *           application/json:
  *             schema:
- *               $ref: '#/components/schemas/PaginatedOrders'
+ *               type: object
+ *               properties:
+ *                 success: { type: boolean, example: true }
+ *                 data:
+ *                   type: object
+ *                   properties:
+ *                     totalOrders: { type: integer }
+ *                     totalCustomers: { type: integer }
+ *                     totalSales: { type: number }
+ *                     ordersByStatus:
+ *                       type: array
+ *                       items:
+ *                         type: object
+ *                         properties:
+ *                           estado: { type: string }
+ *                           cantidad: { type: integer }
  */
+orderRouter.get('/dashboard', requirePermission('orders:read'), asyncHandler(controller.getDashboardMetrics));
+
 orderRouter.get('/me', requireRole('CLIENTE'), asyncHandler(controller.getOrdersMe));
 
 orderRouter.get('/', requirePermission('orders:read'), asyncHandler(controller.getOrders));
@@ -115,7 +133,7 @@ orderRouter.get('/:id', requirePermission('orders:read'), asyncHandler(controlle
  *                 data:
  *                   $ref: '#/components/schemas/Order'
  */
-orderRouter.post('/', requirePermission('orders:create'), asyncHandler(controller.createOrder));
+orderRouter.post('/', requirePermission('orders:create'), sensitiveUserRateLimiter, asyncHandler(controller.createOrder));
 
 /**
  * @swagger
@@ -152,6 +170,7 @@ orderRouter.post('/', requirePermission('orders:create'), asyncHandler(controlle
 orderRouter.patch(
   '/:id/status',
   requirePermission('orders:update'),
+  sensitiveUserRateLimiter,
   asyncHandler(controller.updateOrderStatus)
 );
 
@@ -190,5 +209,72 @@ orderRouter.patch(
 orderRouter.post(
   '/:id/domiciliario',
   requireRole('ADMIN'),
+  sensitiveUserRateLimiter,
   asyncHandler(controller.assignDomiciliario)
+);
+
+/**
+ * @swagger
+ * /orders/{id}:
+ *   patch:
+ *     tags: [Orders]
+ *     summary: Update order full
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema: { type: string }
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           example:
+ *             prioridad: Prioritario
+ *             observaciones: Nueva nota
+ *     responses:
+ *       200:
+ *         description: Order updated
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success: { type: boolean, example: true }
+ *                 message: { type: string, example: Pedido actualizado }
+ *                 data:
+ *                   $ref: '#/components/schemas/Order'
+ */
+orderRouter.patch(
+  '/:id',
+  requirePermission('orders:update'),
+  sensitiveUserRateLimiter,
+  asyncHandler(controller.updateOrderFull)
+);
+
+/**
+ * @swagger
+ * /orders/{id}:
+ *   delete:
+ *     tags: [Orders]
+ *     summary: Delete order
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema: { type: string }
+ *     responses:
+ *       204:
+ *         description: Order deleted
+ *       404:
+ *         description: Order not found
+ */
+orderRouter.delete(
+  '/:id',
+  requirePermission('orders:delete'),
+  sensitiveUserRateLimiter,
+  asyncHandler(controller.deleteOrder)
 );

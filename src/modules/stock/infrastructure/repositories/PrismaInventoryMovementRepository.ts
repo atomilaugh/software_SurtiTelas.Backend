@@ -38,11 +38,14 @@ export class PrismaInventoryMovementRepository implements InventoryMovementRepos
         ],
       };
 
-      const rows = await this.prisma.inventoryMovement.findMany({
-        where: cursorWhere,
-        orderBy,
-        take: limit + 1,
-      });
+      const [rows, total] = await this.prisma.$transaction([
+        this.prisma.inventoryMovement.findMany({
+          where: cursorWhere,
+          orderBy: orderBy as Prisma.InventoryMovementOrderByWithRelationInput,
+          take: limit + 1,
+        }),
+        this.prisma.inventoryMovement.count({ where }),
+      ]);
 
       const hasMore = rows.length > limit;
       const data = hasMore ? rows.slice(0, limit) : rows;
@@ -50,7 +53,7 @@ export class PrismaInventoryMovementRepository implements InventoryMovementRepos
 
       return {
         data: data.map((r) => new InventoryMovement(toInventoryMovementData(r))),
-        meta: { total: 0, page: 1, limit, nextCursor },
+        meta: { total, page: 1, limit, nextCursor },
       };
     }
 

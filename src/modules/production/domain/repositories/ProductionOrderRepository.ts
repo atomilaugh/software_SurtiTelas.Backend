@@ -34,12 +34,13 @@ export interface ProductionOrderFilters {
   pedidoId?: string;
   page?: number;
   limit?: number;
+  cursor?: string;
   sort?: 'fechaInicio' | 'avance' | 'estado';
   order?: 'asc' | 'desc';
 }
 
 export interface ProductionOrderRepository {
-  list(filters?: ProductionOrderFilters): Promise<{ data: ProductionOrder[]; meta: { total: number; page: number; limit: number } }>;
+  list(filters?: ProductionOrderFilters): Promise<{ data: ProductionOrder[]; meta: { total: number; page?: number; limit: number; nextCursor?: string } }>;
   getById(id: string): Promise<ProductionOrder | null>;
   create(input: CreateProductionOrderInput): Promise<ProductionOrder>;
   update(id: string, changes: UpdateProductionOrderInput): Promise<ProductionOrder>;

@@ -11,6 +11,7 @@ import {
   GetWorkshops,
   RegisterWorkshop,
   UpdateProgress,
+  UpdateWorkshop,
 } from '../../application/use-cases/ProductionUseCases';
 
 const workshopRepository = new PrismaWorkshopRepository(prisma);
@@ -18,6 +19,7 @@ const productionOrderRepository = new PrismaProductionOrderRepository(prisma);
 
 export const productionUseCases = {
   registerWorkshop: new RegisterWorkshop(workshopRepository),
+  updateWorkshop: new UpdateWorkshop(workshopRepository),
   getWorkshops: new GetWorkshops(workshopRepository),
   createProductionOrder: new CreateProductionOrder(productionOrderRepository),
   assignToWorkshop: new AssignToWorkshop(productionOrderRepository),

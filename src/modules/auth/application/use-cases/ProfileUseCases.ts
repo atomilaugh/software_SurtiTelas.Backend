@@ -17,6 +17,18 @@ export class GetProfile {
   }
 }
 
+export class UpdateProfile {
+  constructor(private readonly repo: AuthRepository) {}
+
+  async execute(userId: string, data: { nombre?: string; telefono?: string | null }): Promise<PublicUser> {
+    const user = await this.repo.updateProfile(userId, data);
+    const { passwordHash, refreshToken, ...safe } = user;
+    void passwordHash;
+    void refreshToken;
+    return safe;
+  }
+}
+
 export class Logout {
   constructor(private readonly repo: AuthRepository) {}
 

@@ -23,12 +23,13 @@ export interface WorkshopFilters {
   estado?: WorkshopStatus;
   page?: number;
   limit?: number;
+  cursor?: string;
   sort?: 'nombre' | 'ciudad' | 'capacidad';
   order?: 'asc' | 'desc';
 }
 
 export interface WorkshopRepository {
-  list(filters?: WorkshopFilters): Promise<{ data: Workshop[]; meta: { total: number; page: number; limit: number } }>;
+  list(filters?: WorkshopFilters): Promise<{ data: Workshop[]; meta: { total: number; page?: number; limit: number; nextCursor?: string } }>;
   getById(id: string): Promise<Workshop | null>;
   create(input: CreateWorkshopInput): Promise<Workshop>;
   update(id: string, changes: UpdateWorkshopInput): Promise<Workshop>;
