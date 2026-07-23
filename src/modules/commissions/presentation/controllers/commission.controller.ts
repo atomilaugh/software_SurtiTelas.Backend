@@ -97,7 +97,7 @@ export const listCommissions = async (req: Request, res: Response) => {
     filters.asesorId = req.user.id;
   }
   const data = await commissionUseCases.listCommissions.execute(filters as { asesorId?: string; orderId?: string });
-  return ok(res, data);
+  return ok(res, { items: data, meta: { totalRecords: data.length, page: 1, limit: data.length, totalPages: 1 } });
 };
 
 export const getCommission = async (req: Request, res: Response) => {

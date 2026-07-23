@@ -16,7 +16,9 @@ const sanitize = (webhook: WebhookSubscription): PublicWebhook => {
 
 export const listWebhooks = async (req: Request, res: Response) => {
   const filters = parseDto(WebhookFiltersSchema, req.query);
-  filters.usuarioId = req.user?.id;
+  if (req.user?.role !== 'ADMIN') {
+    filters.usuarioId = req.user?.id;
+  }
   const result = await webhookUseCases.listWebhooks.execute(filters);
   const sanitized = result.data.map(sanitize);
   const page = result.meta.page ?? 1;

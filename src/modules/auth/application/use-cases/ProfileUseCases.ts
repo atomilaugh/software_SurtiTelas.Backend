@@ -1,6 +1,8 @@
 import { NotFoundError } from '../../../../shared/domain/errors';
 import type { AuthRepository } from '../../domain/repositories/AuthRepository';
 import type { PublicUser } from '../dtos/AuthResult';
+import { eventBus } from '../../../../shared/infrastructure/eventBus';
+import { UserUpdatedEvent } from '../../../../shared/application/events';
 
 export class GetProfile {
   constructor(private readonly repo: AuthRepository) {}
@@ -25,6 +27,13 @@ export class UpdateProfile {
     const { passwordHash, refreshToken, ...safe } = user;
     void passwordHash;
     void refreshToken;
+    eventBus.publish(
+      new UserUpdatedEvent({
+        userId: safe.id,
+        nombre: safe.nombre,
+        cambios: data,
+      })
+    );
     return safe;
   }
 }

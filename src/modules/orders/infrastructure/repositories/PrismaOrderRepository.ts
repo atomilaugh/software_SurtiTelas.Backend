@@ -10,6 +10,13 @@ const include = {
   items: true,
 } satisfies Prisma.OrderInclude;
 
+type PrismaCustomer = {
+  direccion?: string | null;
+  direccionEnvio?: string | null;
+  ciudad?: string | null;
+  nombre?: string | null;
+};
+
 export class PrismaOrderRepository implements OrderRepository {
   constructor(private readonly prisma: PrismaClient) {}
 
@@ -166,7 +173,9 @@ export class PrismaOrderRepository implements OrderRepository {
     });
     if (!domiciliario) throw new BadRequestError('Domiciliario no válido');
 
-    const delivery = await this.prisma.delivery.upsert({
+    const customer = existing.cliente as unknown as PrismaCustomer | null;
+
+    await this.prisma.delivery.upsert({
       where: { orderId: id },
       update: {
         domiciliarioId,
@@ -176,8 +185,8 @@ export class PrismaOrderRepository implements OrderRepository {
         orderId: id,
         domiciliarioId,
         estado: 'ASIGNADO',
-        direccion: existing.cliente?.direccion || '',
-        ciudad: existing.cliente?.ciudad || '',
+        direccion: customer?.direccion || customer?.direccionEnvio || '',
+        ciudad: customer?.ciudad || '',
       },
     });
 

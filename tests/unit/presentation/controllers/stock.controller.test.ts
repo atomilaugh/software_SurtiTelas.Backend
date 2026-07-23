@@ -97,7 +97,7 @@ describe('stock.controller', () => {
   });
 
   it('createRawMaterial should create raw material', async () => {
-    const req = mockReq({ body: { nombre: 'Algodón', categoria: 'Tela', unidadMedida: 'm', precioUnitario: 5000 } });
+    const req = mockReq({ body: { nombre: 'Algodón', categoria: 'Tela', unidadMedida: 'm', stockActual: 100, stockMinimo: 10, precioUnitario: 5000 } });
     const res = mockRes();
     const { stockUseCases } = await import('@/modules/stock/infrastructure/container/stockContainer');
     (stockUseCases.createRawMaterial.execute as any).mockResolvedValue({ id: '1', nombre: 'Algodón' });
@@ -154,14 +154,14 @@ describe('stock.controller', () => {
   });
 
   it('getStockAlerts should return stock alerts', async () => {
-    const req = mockReq();
+    const req = mockReq({ query: { page: 1, limit: 10 } });
     const res = mockRes();
     const { stockUseCases } = await import('@/modules/stock/infrastructure/container/stockContainer');
-    (stockUseCases.getStockAlerts.execute as any).mockResolvedValue([]);
+    (stockUseCases.getStockAlerts.execute as any).mockResolvedValue({ data: [], meta: { total: 0, page: 1, limit: 10 } });
 
     await getStockAlerts(req, res);
 
-    expect(stockUseCases.getStockAlerts.execute).toHaveBeenCalled();
+    expect(stockUseCases.getStockAlerts.execute).toHaveBeenCalledWith({ page: 1, limit: 10 });
     expect(res.json).toHaveBeenCalled();
   });
 });

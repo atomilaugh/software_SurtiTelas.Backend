@@ -6,6 +6,9 @@ const WINDOW_MS = 15 * 60 * 1000;
 const MAX_REQUESTS = 100;
 
 export function userRateLimiter(req: Request, res: Response, next: NextFunction) {
+  if (process.env.DISABLE_RATE_LIMIT === 'true') {
+    return next();
+  }
   const userId = req.user?.id || req.ip || 'anonymous';
   const now = Date.now();
 

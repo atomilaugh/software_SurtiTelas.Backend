@@ -5,12 +5,13 @@ import { NotFoundError } from '@/shared/domain/errors';
 const mockPrisma = {
   user: {
     findFirst: vi.fn(),
+    findUnique: vi.fn(),
     findMany: vi.fn(),
     create: vi.fn(),
     update: vi.fn(),
     count: vi.fn(),
   },
-  rolePermission: { findMany: vi.fn(), create: vi.fn(), delete: vi.fn() },
+  rolePermission: { findMany: vi.fn().mockResolvedValue([]), create: vi.fn(), delete: vi.fn() },
   permission: { findMany: vi.fn(), create: vi.fn() },
   $transaction: vi.fn(),
 } as any;
@@ -33,19 +34,20 @@ const userRow = (overrides = {}) => ({
 
 describe('PrismaAuthRepository', () => {
   it('finds user by email', async () => {
-    mockPrisma.user.findFirst.mockResolvedValue(userRow());
+    mockPrisma.user.findUnique.mockResolvedValue(userRow());
     const user = await repo.findByEmail('a@b.com');
     expect(user?.email).toBe('a@b.com');
-    expect(mockPrisma.user.findFirst).toHaveBeenCalledWith({ where: { email: 'a@b.com', deletedAt: null } });
+    expect(mockPrisma.user.findUnique).toHaveBeenCalledWith({ where: { email: 'a@b.com' } });
   });
 
   it('finds user by id', async () => {
     mockPrisma.user.findFirst.mockResolvedValue(userRow());
+    mockPrisma.rolePermission.findMany.mockResolvedValue([{ permission: { code: 'orders:read' } }]);
     expect((await repo.findById('u-1'))?.id).toBe('u-1');
   });
 
   it('returns null when user missing', async () => {
-    mockPrisma.user.findFirst.mockResolvedValue(null);
+    mockPrisma.user.findUnique.mockResolvedValue(null);
     expect(await repo.findByEmail('x@y.com')).toBeNull();
   });
 

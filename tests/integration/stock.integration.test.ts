@@ -13,7 +13,7 @@ describe('Stock Integration', () => {
   });
 
   it('should create a supplier', async () => {
-    const uniqueNit = `900${Date.now()}-1`;
+    const uniqueNit = `900${String(Math.floor(Math.random() * 1_000_000)).padStart(6, '0')}-1`;
 
     const response = await request(app)
       .post('/api/v1/stock/suppliers')
@@ -37,8 +37,8 @@ describe('Stock Integration', () => {
 
     expect(response.status).toBe(200);
     expect(response.body.success).toBe(true);
-    expect(response.body.data.data).toBeDefined();
-    expect(Array.isArray(response.body.data.data)).toBe(true);
+    expect(response.body.data.items).toBeDefined();
+    expect(Array.isArray(response.body.data.items)).toBe(true);
     expect(response.body.data.meta).toBeDefined();
   });
 
@@ -48,7 +48,7 @@ describe('Stock Integration', () => {
       .set('Authorization', `Bearer ${token}`)
       .query({ page: 1, limit: 1 });
 
-    const materialId = listResponse.body.data.data[0]?.id;
+    const materialId = listResponse.body.data.items[0]?.id;
     if (!materialId) {
       expect(true).toBe(true);
       return;
@@ -76,8 +76,8 @@ describe('Stock Integration', () => {
 
     expect(response.status).toBe(200);
     expect(response.body.success).toBe(true);
-    expect(response.body.data.data).toBeDefined();
-    expect(Array.isArray(response.body.data.data)).toBe(true);
+    expect(response.body.data.items).toBeDefined();
+    expect(Array.isArray(response.body.data.items)).toBe(true);
     expect(response.body.data.meta).toBeDefined();
   });
 });

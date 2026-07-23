@@ -1,5 +1,5 @@
 import { Request, Response } from 'express';
-import { ok, created } from '../../../../shared/presentation/http/HttpResponse';
+import { ok, created, noContent } from '../../../../shared/presentation/http/HttpResponse';
 import { buildPaginationMeta } from '../../../../shared/presentation/http/PaginatedResponse';
 import { parseDto } from '../../../../shared/presentation/http/validate';
 import { productionUseCases } from '../../infrastructure/container/productionContainer';
@@ -7,6 +7,10 @@ import {
   AssignToWorkshopSchema,
   CompleteProductionSchema,
   CreateProductionOrderSchema,
+  CreateControlPrendaSchema,
+  ReviewControlPrendaSchema,
+  UpdateControlPrendaSchema,
+  UpdateProductionOrderSchema,
   CreateWorkshopSchema,
   ProductionOrderFiltersSchema,
   UpdateProgressSchema,
@@ -25,7 +29,7 @@ export const listWorkshops = async (req: Request, res: Response) => {
     { search: filters.search, estado: filters.estado, sort: filters.sort, order: filters.order, cursor: filters.cursor },
     result.meta.nextCursor
   );
-  return ok(res, { data: result.data, meta });
+  return ok(res, { items: result.data, meta });
 };
 
 export const createWorkshop = async (req: Request, res: Response) => {
@@ -40,6 +44,11 @@ export const updateWorkshop = async (req: Request, res: Response) => {
   return ok(res, workshop, 'Taller actualizado');
 };
 
+export const deleteWorkshop = async (req: Request, res: Response) => {
+  await productionUseCases.deleteWorkshop.execute(req.params.id);
+  return noContent(res);
+};
+
 export const listProductionOrders = async (req: Request, res: Response) => {
   const filters = parseDto(ProductionOrderFiltersSchema, req.query);
   const result = await productionUseCases.getProductionOrders.execute(filters);
@@ -51,7 +60,7 @@ export const listProductionOrders = async (req: Request, res: Response) => {
     { estado: filters.estado, tallerId: filters.tallerId, operarioId: filters.operarioId, pedidoId: filters.pedidoId, sort: filters.sort, order: filters.order, cursor: filters.cursor },
     result.meta.nextCursor
   );
-  return ok(res, { data: result.data, meta });
+  return ok(res, { items: result.data, meta });
 };
 
 export const createProductionOrder = async (req: Request, res: Response) => {
@@ -75,6 +84,17 @@ export const updateProgress = async (req: Request, res: Response) => {
   return ok(res, order, 'Avance actualizado');
 };
 
+export const updateProductionOrder = async (req: Request, res: Response) => {
+  const changes = parseDto(UpdateProductionOrderSchema, req.body);
+  const order = await productionUseCases.updateProductionOrder.execute(req.params.id, changes);
+  return ok(res, order, 'Orden de producción actualizada');
+};
+
+export const deleteProductionOrder = async (req: Request, res: Response) => {
+  await productionUseCases.deleteProductionOrder.execute(req.params.id);
+  return noContent(res);
+};
+
 export const completeProduction = async (req: Request, res: Response) => {
   parseDto(CompleteProductionSchema, req.body);
   const order = await productionUseCases.completeProduction.execute(req.params.id, req.requestId);
@@ -84,4 +104,53 @@ export const completeProduction = async (req: Request, res: Response) => {
 export const getProductionAlerts = async (_req: Request, res: Response) => {
   const alerts = await productionUseCases.getProductionAlerts.execute();
   return ok(res, alerts);
+};
+
+export const createControlPrenda = async (req: Request, res: Response) => {
+  const input = parseDto(CreateControlPrendaSchema, req.body);
+  const control = await productionUseCases.createControlPrenda.execute({
+    ...input,
+    creadoPorId: req.user!.id,
+  });
+  return created(res, control, 'Control de prenda creado');
+};
+
+export const reviewControlPrenda = async (req: Request, res: Response) => {
+  const { estado } = parseDto(ReviewControlPrendaSchema, req.body);
+  const control = await productionUseCases.reviewControlPrenda.execute(req.params.id, {
+    estado,
+    cantidadAprobada: req.body.cantidadAprobada,
+    cantidadRechazada: req.body.cantidadRechazada,
+    revisadoPorId: req.user!.id,
+  });
+  return ok(res, control, 'Control actualizado');
+};
+
+export const listControlPrendas = async (req: Request, res: Response) => {
+  const filters = {
+    produccionId: req.query.produccionId as string | undefined,
+    etapa: req.query.etapa as string | undefined,
+    estado: req.query.estado as string | undefined,
+  };
+  const result = await productionUseCases.listControlPrendas.execute(filters);
+  const meta = buildPaginationMeta(
+    result.meta.total,
+    1,
+    50,
+    req.originalUrl,
+    filters,
+    undefined
+  );
+  return ok(res, { items: result.data, meta });
+};
+
+export const updateControlPrenda = async (req: Request, res: Response) => {
+  const input = parseDto(UpdateControlPrendaSchema, req.body);
+  const control = await productionUseCases.updateControlPrenda.execute(req.params.id, input);
+  return ok(res, control, 'Control de prenda actualizado');
+};
+
+export const deleteControlPrenda = async (req: Request, res: Response) => {
+  await productionUseCases.deleteControlPrenda.execute(req.params.id);
+  return noContent(res);
 };

@@ -4,13 +4,8 @@ import { created, ok } from '../../../../shared/presentation/http/HttpResponse';
 import { buildHateoasLinks, buildPaginationMeta } from '../../../../shared/presentation/http/PaginatedResponse';
 import { parseDto } from '../../../../shared/presentation/http/validate';
 import { orderUseCases } from '../../infrastructure/container/orderContainer';
-import { GetDashboardMetrics } from '../../application/use-cases/DashboardMetrics';
 import { canView, canUpdateStatus } from '../../application/policies/orderPolicy';
 import { AssignDomiciliarioSchema, CreateOrderSchema, OrderFiltersSchema, UpdateOrderFullSchema, UpdateOrderStatusSchema } from '../validators/order.validators';
-import { PrismaClient } from '@prisma/client';
-
-const prisma = new PrismaClient();
-const dashboardMetrics = new GetDashboardMetrics(prisma);
 
 export const getOrders = async (req: Request, res: Response) => {
   const filters = parseDto(OrderFiltersSchema, req.query);
@@ -29,7 +24,7 @@ export const getOrders = async (req: Request, res: Response) => {
     { estado: filters.estado, clienteId: filters.clienteId, asesorId: filters.asesorId, desde: filters.desde, hasta: filters.hasta, sort: filters.sort, order: filters.order, cursor: filters.cursor },
     result.meta.nextCursor
   );
-  return ok(res, { data: result.data, meta });
+   return ok(res, { items: result.data, meta });
 };
 
 export const getOrdersMe = async (req: Request, res: Response) => {
@@ -45,7 +40,7 @@ export const getOrdersMe = async (req: Request, res: Response) => {
     { estado: filters.estado, clienteId: filters.clienteId, asesorId: filters.asesorId, desde: filters.desde, hasta: filters.hasta, sort: filters.sort, order: filters.order, cursor: filters.cursor },
     result.meta.nextCursor
   );
-  return ok(res, { data: result.data, meta });
+   return ok(res, { items: result.data, meta });
 };
 
 export const getOrderById = async (req: Request, res: Response) => {
@@ -95,6 +90,6 @@ export const deleteOrder = async (req: Request, res: Response) => {
 };
 
 export const getDashboardMetrics = async (_req: Request, res: Response) => {
-  const metrics = await dashboardMetrics.execute();
+  const metrics = await orderUseCases.getDashboardMetrics.execute();
   return ok(res, metrics);
 };

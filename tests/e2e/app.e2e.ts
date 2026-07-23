@@ -34,18 +34,16 @@ test.describe('E2E - Contract: Product', () => {
 
     expect(body.success).toBe(true);
     expect(body.data).toBeDefined();
-    expect(body.data.data).toBeDefined();
-    expect(Array.isArray(body.data.data)).toBe(true);
+    expect(body.data.items).toBeDefined();
+    expect(Array.isArray(body.data.items)).toBe(true);
     expect(body.data.meta).toBeDefined();
     expect(body.data.meta.totalRecords).toBeDefined();
     expect(body.data.meta.page).toBeDefined();
     expect(body.data.meta.limit).toBeDefined();
     expect(body.data.meta.totalPages).toBeDefined();
-    expect(body.data.meta.links).toBeDefined();
-    expect(body.data.meta.links.self).toBeDefined();
 
-    if (body.data.data.length > 0) {
-      const product = body.data.data[0];
+    if (body.data.items.length > 0) {
+      const product = body.data.items[0];
       expect(product).toHaveProperty('id');
       expect(product).toHaveProperty('ref');
       expect(product).toHaveProperty('nombre');
@@ -155,7 +153,7 @@ test.describe('E2E - Contract: Order', () => {
       data: {
         nombre: 'Cliente E2E',
         telefono: '3000000000',
-        nit: 'E2E-001',
+        nit: '9001234567',
         cupoTotal: 500000,
         cupoUsado: 0,
         deudaVencida: 0,
@@ -236,15 +234,13 @@ test.describe('E2E - Contract: Order', () => {
     const listBody = await listResponse.json();
     expect(listBody.success).toBe(true);
     expect(listBody.data).toBeDefined();
-    expect(listBody.data.data).toBeDefined();
-    expect(Array.isArray(listBody.data.data)).toBe(true);
+    expect(listBody.data.items).toBeDefined();
+    expect(Array.isArray(listBody.data.items)).toBe(true);
     expect(listBody.data.meta).toBeDefined();
     expect(listBody.data.meta.totalRecords).toBeDefined();
     expect(listBody.data.meta.page).toBeDefined();
     expect(listBody.data.meta.limit).toBeDefined();
     expect(listBody.data.meta.totalPages).toBeDefined();
-    expect(listBody.data.meta.links).toBeDefined();
-    expect(listBody.data.meta.links.self).toBeDefined();
   });
 
   test('GET /api/v1/orders/:id should match Order detail contract', async ({ request }) => {

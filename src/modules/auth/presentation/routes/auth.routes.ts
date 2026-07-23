@@ -305,6 +305,7 @@ authRouter.patch('/permissions/:id', authenticate, requireRole('ADMIN'), asyncHa
 authRouter.delete('/permissions/:id', authenticate, requireRole('ADMIN'), asyncHandler(controller.deletePermission));
 
 authRouter.get('/roles', authenticate, requireRole('ADMIN'), asyncHandler(controller.listRoles));
+authRouter.get('/roles/:id', authenticate, requireRole('ADMIN'), asyncHandler(controller.getRole));
 authRouter.post('/roles', authenticate, requireRole('ADMIN'), asyncHandler(controller.createRole));
 authRouter.patch('/roles/:id', authenticate, requireRole('ADMIN'), asyncHandler(controller.updateRole));
 authRouter.delete('/roles/:id', authenticate, requireRole('ADMIN'), asyncHandler(controller.deleteRole));

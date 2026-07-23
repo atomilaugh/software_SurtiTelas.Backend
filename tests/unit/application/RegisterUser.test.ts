@@ -21,7 +21,7 @@ describe('RegisterUser', () => {
       findByEmail: vi.fn(),
       findById: vi.fn(),
       updateRefreshToken: vi.fn(),
-      findPermissionsByRole: vi.fn(),
+      findPermissionsByRole: vi.fn().mockResolvedValue(['users:read']),
       listUsers: vi.fn(),
       findAllPermissions: vi.fn(),
       createPermission: vi.fn(),
@@ -35,17 +35,21 @@ describe('RegisterUser', () => {
       compare: vi.fn(),
     };
 
-    const useCase = new RegisterUser(repo, passwordHasher);
+    const tokens = {
+      signAccessToken: vi.fn().mockReturnValue('access_token'),
+      signRefreshToken: vi.fn().mockReturnValue('refresh_token'),
+    } as unknown as jest.Mocked<import('@/modules/auth/domain/services/TokenService').TokenService>;
+
+    const useCase = new RegisterUser(repo, passwordHasher, tokens);
     const result = await useCase.execute({
       nombre: 'Test',
       email: 'test@test.com',
       password: 'password123',
       role: 'CLIENTE',
-      actor: { id: 'admin', role: 'ADMIN' } as any,
     });
 
-    expect(result.email).toBe('test@test.com');
-    expect(result.role).toBe('CLIENTE');
+    expect(result.user.email).toBe('test@test.com');
+    expect(result.user.role).toBe('CLIENTE');
     expect(repo.create).toHaveBeenCalled();
   });
 });

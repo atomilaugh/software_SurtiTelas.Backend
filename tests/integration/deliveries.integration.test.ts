@@ -2,6 +2,7 @@ import { describe, it, expect, beforeAll } from 'vitest';
 import request from 'supertest';
 import { createApp } from '@/config/app';
 import { getAuthToken } from './helpers/auth';
+import { prisma } from '@/config/database';
 
 describe('Deliveries Integration', () => {
   let app: Express;
@@ -20,7 +21,7 @@ describe('Deliveries Integration', () => {
 
     expect(res.status).toBe(200);
     expect(res.body.success).toBe(true);
-    expect(Array.isArray(res.body.data.data)).toBe(true);
+    expect(Array.isArray(res.body.data.items)).toBe(true);
     expect(res.body.data.meta).toBeDefined();
   });
 
@@ -29,11 +30,16 @@ describe('Deliveries Integration', () => {
       .get('/api/v1/orders')
       .set('Authorization', `Bearer ${token}`)
       .query({ page: 1, limit: 1 });
-    const orderId = orderRes.body.data?.data?.[0]?.id;
+    const orderId = orderRes.body.data?.items?.[0]?.id;
 
     if (!orderId) {
       expect(true).toBe(true);
       return;
+    }
+
+    const existingDelivery = await prisma.delivery.findFirst({ where: { orderId } });
+    if (existingDelivery) {
+      await prisma.delivery.delete({ where: { id: existingDelivery.id } });
     }
 
     const createRes = await request(app)

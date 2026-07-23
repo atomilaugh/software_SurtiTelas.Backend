@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { PositiveIntegerSchema, NonNegativeIntegerSchema } from '@/shared/presentation/validators';
+import { PositiveIntegerSchema, NonNegativeIntegerSchema } from '../../../../shared/presentation/validators';
 
 export const ReturnStatusEnum = z.enum([
   'RECIBIDO',
@@ -19,10 +19,10 @@ export const ReturnDestinoEnum = z.enum([
 ]);
 
 export const CreateReturnSchema = z.object({
-  orderId: z.string().optional(),
-  prenda: z.string().optional(),
-  referencia: z.string().optional(),
-  motivo: z.string().optional(),
+  orderId: z.string().min(1, 'orderId es obligatorio'),
+  prenda: z.string().min(1, 'La prenda es obligatoria'),
+  referencia: z.string().min(1, 'La referencia es obligatoria'),
+  motivo: z.string().min(1, 'El motivo es obligatorio'),
   cantidad: PositiveIntegerSchema,
   cantidadInspeccionada: NonNegativeIntegerSchema.optional(),
   destino: ReturnDestinoEnum.optional(),

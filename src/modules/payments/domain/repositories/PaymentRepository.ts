@@ -8,4 +8,6 @@ export interface PaymentRepository {
   getById(id: string): Promise<Payment | null>;
   create(input: { orderId: string; customerId: string; asesorId?: string; amount: number; method: PaymentMethod; reference?: string; notes?: string }): Promise<Payment>;
   updateStatus(id: string, status: PaymentStatus, paidAt?: string): Promise<Payment>;
+  update(id: string, changes: { amount?: number; method?: PaymentMethod; reference?: string; notes?: string }): Promise<Payment>;
+  delete(id: string): Promise<void>;
 }

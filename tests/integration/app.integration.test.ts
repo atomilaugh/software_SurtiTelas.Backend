@@ -37,8 +37,8 @@ describe('Integration Tests', () => {
       expect(response.status).toBe(200);
       expect(response.body.success).toBe(true);
       expect(response.body.data).toBeDefined();
-      expect(response.body.data.data).toBeDefined();
-      expect(Array.isArray(response.body.data.data)).toBe(true);
+      expect(response.body.data.items).toBeDefined();
+      expect(Array.isArray(response.body.data.items)).toBe(true);
       expect(response.body.data.meta).toBeDefined();
     });
 

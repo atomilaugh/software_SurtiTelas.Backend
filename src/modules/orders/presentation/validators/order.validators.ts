@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { PositiveNumberSchema, PositiveIntegerSchema } from '@/shared/presentation/validators';
+import { PositiveNumberSchema, PositiveIntegerSchema } from '../../../../shared/presentation/validators';
 
 export const CreateOrderSchema = z.object({
   clienteId: z.string().min(1, 'clienteId es obligatorio'),

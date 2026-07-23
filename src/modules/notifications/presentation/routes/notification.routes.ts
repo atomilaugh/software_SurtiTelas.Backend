@@ -41,6 +41,10 @@ notificationRouter.use(authenticate);
  *                       leida: { type: boolean, example: false }
  */
 notificationRouter.get('/', requirePermission('notifications:read'), asyncHandler(controller.getNotifications));
+notificationRouter.post('/', requirePermission('notifications:update'), asyncHandler(controller.createNotification));
+notificationRouter.get('/:id', requirePermission('notifications:read'), asyncHandler(controller.getNotificationById));
+notificationRouter.patch('/:id', requirePermission('notifications:update'), asyncHandler(controller.updateNotification));
+notificationRouter.delete('/:id', requirePermission('notifications:update'), asyncHandler(controller.deleteNotification));
 
 /**
  * @swagger

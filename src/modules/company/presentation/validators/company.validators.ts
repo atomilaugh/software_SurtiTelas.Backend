@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { OptionalPhoneSchema, OptionalNitSchema } from '@/shared/presentation/validators';
+import { OptionalPhoneSchema, OptionalNitSchema } from '../../../../shared/presentation/validators';
 
 export const UpdateCompanySchema = z.object({
   nombre: z.string().optional(),

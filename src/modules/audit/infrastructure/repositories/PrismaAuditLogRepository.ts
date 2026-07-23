@@ -1,4 +1,5 @@
 import { Prisma, PrismaClient } from '@prisma/client';
+import { NotFoundError } from '../../../../shared/domain/errors';
 import { AuditLog } from '../../domain/entities/AuditLog';
 import type { AuditLogFilters, AuditLogRepository, CreateAuditLogInput } from '../../domain/repositories/AuditLogRepository';
 
@@ -94,5 +95,31 @@ export class PrismaAuditLogRepository implements AuditLogRepository {
       include,
     });
     return new AuditLog(row);
+  }
+
+  async getById(id: string): Promise<AuditLog | null> {
+    const row = await this.prisma.auditLog.findFirst({ where: { id } });
+    return row ? new AuditLog(row) : null;
+  }
+
+  async update(id: string, data: { accion?: string; modulo?: string; referenciaId?: string | null; ip?: string | null; userAgent?: string | null; metadata?: unknown }): Promise<AuditLog> {
+    const existing = await this.getById(id);
+    if (!existing) throw new NotFoundError('Registro de auditoría no encontrado');
+
+    const row = await this.prisma.auditLog.update({
+      where: { id },
+      data: {
+        ...data,
+        metadata: data.metadata as Parameters<typeof this.prisma.auditLog.update>[0]['data']['metadata'],
+      },
+      include,
+    });
+    return new AuditLog(row);
+  }
+
+  async delete(id: string): Promise<void> {
+    const existing = await this.getById(id);
+    if (!existing) throw new NotFoundError('Registro de auditoría no encontrado');
+    await this.prisma.auditLog.delete({ where: { id } });
   }
 }

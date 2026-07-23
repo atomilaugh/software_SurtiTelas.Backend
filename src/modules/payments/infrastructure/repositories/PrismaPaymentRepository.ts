@@ -42,6 +42,23 @@ export class PrismaPaymentRepository implements PaymentRepository {
     });
     return PaymentMapper.toDomain(row);
   }
+
+  async update(id: string, changes: { amount?: number; method?: PaymentMethod; reference?: string; notes?: string }): Promise<Payment> {
+    const row = await this.prisma.payment.update({
+      where: { id },
+      data: {
+        ...(changes.amount !== undefined ? { amount: changes.amount } : {}),
+        ...(changes.method !== undefined ? { method: changes.method } : {}),
+        ...(changes.reference !== undefined ? { reference: changes.reference } : {}),
+        ...(changes.notes !== undefined ? { notes: changes.notes } : {}),
+      },
+    });
+    return PaymentMapper.toDomain(row);
+  }
+
+  async delete(id: string): Promise<void> {
+    await this.prisma.payment.update({ where: { id }, data: { deletedAt: new Date() } });
+  }
 }
 
 export const PaymentMapper = {

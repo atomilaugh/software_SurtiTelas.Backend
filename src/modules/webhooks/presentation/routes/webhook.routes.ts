@@ -11,7 +11,7 @@ router.use(requireRole('ADMIN'));
 router.get('/', listWebhooks);
 router.get('/:id', getWebhook);
 router.post('/', createWebhook);
-router.put('/:id', updateWebhook);
+router.patch('/:id', updateWebhook);
 router.delete('/:id', deleteWebhook);
 
 export const webhookRouter = router;

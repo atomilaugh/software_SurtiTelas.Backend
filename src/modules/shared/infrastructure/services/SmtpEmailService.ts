@@ -18,28 +18,36 @@ export class SmtpEmailService {
     this.config = config;
   }
 
-  private getTransporter(): nodemailer.Transporter<SendMailOptions> {
+  private async getTransporter(): Promise<nodemailer.Transporter<SendMailOptions>> {
     if (!this.transporter) {
-      this.transporter = nodemailer.createTransport({
-        host: this.config.host,
-        port: this.config.port,
-        secure: this.config.secure,
-        auth: {
-          user: this.config.user,
-          pass: this.config.pass,
-        },
-      });
+      const hasAuth = Boolean(this.config.user && this.config.pass);
+      const looksLikeLocalMailhog = this.config.host === 'localhost' || this.config.host === '127.0.0.1';
+      const allowInsecure = ['1025', '25'].includes(String(this.config.port));
+
+      if (hasAuth || !looksLikeLocalMailhog || !allowInsecure) {
+        this.transporter = nodemailer.createTransport({
+          host: this.config.host,
+          port: this.config.port,
+          secure: this.config.secure,
+          auth: {
+            user: this.config.user,
+            pass: this.config.pass,
+          },
+        });
+      } else {
+        this.transporter = nodemailer.createTransport({
+          host: this.config.host,
+          port: this.config.port,
+          secure: false,
+        });
+        console.log(`[EMAIL] Using local mailhog at ${this.config.host}:${this.config.port}`);
+      }
     }
     return this.transporter;
   }
 
-  async sendPasswordReset(email: string, token: string): Promise<void> {
+  async sendPasswordReset(email: string, token: string): Promise<{ previewUrl?: string }> {
     const resetUrl = `${process.env.FRONTEND_URL || 'http://localhost:5173'}/reset-password?token=${token}`;
-
-    if (!this.config.user || !this.config.pass) {
-      console.log(`[EMAIL] Password reset for ${email}: ${resetUrl}`);
-      return;
-    }
 
     const mailOptions: SendMailOptions = {
       from: {
@@ -50,37 +58,47 @@ export class SmtpEmailService {
       subject: 'Recupera tu contraseña - SurtiTelas',
       text: `Hola,
 
-Has solicitado recuperar tu contraseña en SurtiTelas.
+Has solicitado recuperar tu contraseĆ±a en SurtiTelas.
 Haz clic en el siguiente enlace para restablecerla:
 
 ${resetUrl}
 
-Este enlace expirará en 1 hora.
+Este enlace expirarĆ¡ en 1 hora.
 
 Si no solicitaste este cambio, ignora este correo.`,
       html: `
         <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-          <h2 style="color: #2563eb;">Recupera tu contraseña</h2>
+          <h2 style="color: #2563eb;">Recupera tu contraseĆ±a</h2>
           <p>Hola,</p>
-          <p>Has solicitado recuperar tu contraseña en <strong>SurtiTelas</strong>.</p>
+          <p>Has solicitado recuperar tu contraseĆ±a en <strong>SurtiTelas</strong>.</p>
           <p style="margin: 24px 0;">
             <a href="${resetUrl}" style="background-color: #2563eb; color: white; padding: 12px 24px; text-decoration: none; border-radius: 8px; font-weight: bold;">
-              Restablecer contraseña
+              Restablecer contraseĆ±a
             </a>
           </p>
           <p style="color: #6b7280; font-size: 14px;">
-            Este enlace expirará en 1 hora. Si no solicitaste este cambio, ignora este correo.
+            Este enlace expirarĆ¡ en 1 hora. Si no solicitaste este cambio, ignora este correo.
           </p>
         </div>
       `,
     };
 
     try {
-      await this.getTransporter().sendMail(mailOptions);
-      console.log(`[EMAIL] Password reset email sent to ${email}`);
+      const transporter = await this.getTransporter();
+      const result = await transporter.sendMail(mailOptions);
+      const rawPreviewUrl = (nodemailer as any).getTestMessageUrl(result);
+      const previewUrl = typeof rawPreviewUrl === 'string' ? rawPreviewUrl : undefined;
+      if (previewUrl) {
+        console.log(`[EMAIL] Password reset email sent to ${email}`);
+        console.log(`[EMAIL] Preview URL: ${previewUrl}`);
+      } else {
+        console.log(`[EMAIL] Password reset email sent to ${email}`);
+      }
+      return { previewUrl };
     } catch (error) {
       console.error(`[EMAIL] Failed to send password reset to ${email}:`, error);
       throw new Error('No se pudo enviar el correo de recuperación');
     }
   }
 }
+

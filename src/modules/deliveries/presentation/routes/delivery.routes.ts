@@ -1,9 +1,20 @@
-import { Router } from 'express';
+import { Request, Response, Router, NextFunction } from 'express';
 import { asyncHandler } from '../../../../shared/presentation/http/asyncHandler';
 import { authenticate } from '../../../auth/presentation/middlewares/authenticate';
 import { requirePermission, requireRole } from '../../../auth/presentation/middlewares/authorize';
 import { sensitiveUserRateLimiter } from '../../../../modules/shared/presentation/middlewares/sensitiveUserRateLimiter';
 import * as controller from '../controllers/delivery.controller';
+
+const validateIdParam = (req: Request, res: Response, next: NextFunction): void => {
+  const id = req.params.id as string;
+  const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
+  const isCuid = /^c[0-9a-z]{20,}$/i.test(id);
+  if (!id || !(isUuid || isCuid)) {
+    res.status(404).json({ success: false, error: 'not_found', message: 'Recurso no encontrado' });
+    return;
+  }
+  next();
+};
 
 export const deliveryRouter = Router();
 
@@ -116,6 +127,7 @@ deliveryRouter.get(
 deliveryRouter.get(
   '/:id',
   requirePermission('orders:read'),
+  validateIdParam,
   asyncHandler(controller.getDelivery)
 );
 
@@ -130,6 +142,7 @@ deliveryRouter.patch(
   '/:id',
   requirePermission('orders:update'),
   sensitiveUserRateLimiter,
+  validateIdParam,
   asyncHandler(controller.updateDelivery)
 );
 
@@ -163,6 +176,7 @@ deliveryRouter.post(
   '/:id/status',
   requirePermission('orders:update'),
   sensitiveUserRateLimiter,
+  validateIdParam,
   asyncHandler(controller.changeDeliveryStatus)
 );
 
@@ -170,5 +184,6 @@ deliveryRouter.delete(
   '/:id',
   requireRole('ADMIN'),
   sensitiveUserRateLimiter,
+  validateIdParam,
   asyncHandler(controller.deleteDelivery)
 );

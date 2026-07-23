@@ -49,3 +49,12 @@ export class UpdateCupo {
     return this.repo.updateCupo(id, cupoTotal, cupoUsado, deudaVencida);
   }
 }
+
+export class DeleteCustomer {
+  constructor(private readonly repo: CustomerRepository) {}
+  async execute(id: string) {
+    const existing = await this.repo.getById(id);
+    if (!existing) throw new NotFoundError('Cliente no encontrado');
+    await this.repo.delete(id);
+  }
+}

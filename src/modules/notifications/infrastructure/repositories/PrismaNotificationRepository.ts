@@ -88,6 +88,17 @@ export class PrismaNotificationRepository implements NotificationRepository {
     return new Notification(toNotificationData(row));
   }
 
+  async update(id: string, changes: { titulo?: string; mensaje?: string; leida?: boolean }): Promise<Notification> {
+    const existing = await this.getById(id);
+    if (!existing) throw new NotFoundError('Notificación no encontrada');
+
+    const row = await this.prisma.notification.update({
+      where: { id },
+      data: changes,
+    });
+    return new Notification(toNotificationData(row));
+  }
+
   async delete(id: string): Promise<void> {
     const existing = await this.getById(id);
     if (!existing) throw new NotFoundError('Notificación no encontrada');

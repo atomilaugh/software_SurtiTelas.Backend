@@ -46,7 +46,7 @@ export class PrismaAuthRepository implements AuthRepository {
 
   async findByEmail(email: string): Promise<UserRecord | null> {
     const user = await this.prisma.user.findUnique({ where: { email } });
-    if (!user || user.deletedAt !== null) return null;
+    if (!user || user.deletedAt != null) return null;
     return toRecord(user);
   }
 
@@ -218,6 +218,7 @@ export class PrismaAuthRepository implements AuthRepository {
         code: r.permission.code,
         description: r.permission.description,
         module: r.permission.module,
+        estado: r.permission.estado as 'ACTIVO' | 'INACTIVO',
       },
     }));
   }
@@ -274,6 +275,42 @@ export class PrismaAuthRepository implements AuthRepository {
       usuarios: countMap.get(name) ?? 0,
       estado: estadoMap.get(name) ?? 'Activo',
     }));
+  }
+
+  async getRole(id: string): Promise<RoleData | null> {
+    const roleName = id.startsWith('R-') ? id.slice(2) : id;
+    const values = Object.values(Role) as Role[];
+    if (!values.includes(roleName as Role)) return null;
+
+    const counts = await this.prisma.user.groupBy({
+      by: ['role'],
+      where: { role: roleName as Role, deletedAt: null },
+      _count: { role: true },
+    });
+    const usuarios = counts[0]?._count.role ?? 0;
+
+    const roleConfig = await this.prisma.roleConfig.findUnique({
+      where: { role: roleName as Role },
+    });
+    const defaultDescriptions: Record<string, string> = {
+      ADMIN: 'Administrador del sistema',
+      ASESOR: 'Asesor de ventas',
+      DOMICILIARIO: 'Domiciliario',
+      CLIENTE: 'Cliente',
+      ALMACEN: 'Almacén',
+      PRODUCCION: 'Producción',
+      REPORTES: 'Reportes',
+    };
+    const estado = roleConfig ? (roleConfig.estado === 'ACTIVO' ? 'Activo' : 'Inactivo') : 'Activo';
+
+    return {
+      id: `R-${roleName}`,
+      nombre: roleName,
+      descripcion: roleConfig?.descripcion ?? defaultDescriptions[roleName] ?? roleName,
+      permisos: [],
+      usuarios,
+      estado,
+    };
   }
 
   async findRoleByName(name: string): Promise<RoleData | null> {
@@ -401,7 +438,7 @@ export class PrismaAuthRepository implements AuthRepository {
   }
 
   async deleteRole(_nombre: string): Promise<void> {
-    throw new Error('Los roles están definidos por enum en Prisma y no se pueden eliminar desde esta interfaz');
+    throw new Error('No se puede eliminar este rol porque está definido por enum en Prisma');
   }
 
   async delete(id: string): Promise<void> {

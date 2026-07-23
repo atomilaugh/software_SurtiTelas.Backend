@@ -21,7 +21,7 @@ export const CreateProductionOrderSchema = z.object({
   avance: z.number().int().min(0).max(100).optional(),
   estado: z.enum(['PENDIENTE', 'EN_PROCESO', 'TERMINADO']).optional(),
   tela: z.string().optional(),
-  colores: z.array(z.string()).min(1, 'Debe tener al menos un color'),
+  colores: z.array(z.string()).optional(),
   curvaTallas: z.record(z.string(), z.number()).optional(),
   notasTecnicas: z.string().optional(),
 });
@@ -29,6 +29,9 @@ export const CreateProductionOrderSchema = z.object({
 export const UpdateProductionOrderSchema = z.object({
   operarioId: z.string().optional(),
   tallerId: z.string().optional(),
+  referencia: z.string().min(1).optional(),
+  cantidad: z.number().int().positive().optional(),
+  fechaEstimada: z.string().min(1).optional(),
   avance: z.number().int().min(0).max(100).optional(),
   estado: z.enum(['PENDIENTE', 'EN_PROCESO', 'TERMINADO']).optional(),
   tela: z.string().optional(),
@@ -68,3 +71,22 @@ export const UpdateProgressSchema = z.object({
 });
 
 export const CompleteProductionSchema = z.object({});
+
+export const CreateControlPrendaSchema = z.object({
+  produccionId: z.string().min(1, 'La producción es obligatoria'),
+  etapa: z.enum(['CORTE', 'CONFECCION', 'ACABADO', 'CONTROL_CALIDAD', 'EMPAQUE']),
+  cantidadTotal: z.number().int().positive('La cantidad total debe ser mayor a cero'),
+  observaciones: z.string().optional(),
+});
+
+export const ReviewControlPrendaSchema = z.object({
+  estado: z.enum(['APROBADO', 'RECHAZADO']),
+  cantidadAprobada: z.number().int().nonnegative().optional(),
+  cantidadRechazada: z.number().int().nonnegative().optional(),
+});
+
+export const UpdateControlPrendaSchema = z.object({
+  etapa: z.enum(['CORTE', 'CONFECCION', 'ACABADO', 'CONTROL_CALIDAD', 'EMPAQUE']).optional(),
+  cantidadTotal: z.number().int().positive().optional(),
+  observaciones: z.string().optional(),
+});

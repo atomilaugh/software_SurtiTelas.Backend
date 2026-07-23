@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { OptionalPhoneSchema, OptionalNitSchema, NonNegativeNumberSchema } from '@/shared/presentation/validators';
+import { OptionalPhoneSchema, OptionalNitSchema, NonNegativeNumberSchema } from '../../../../shared/presentation/validators';
 
 export const CreateCustomerSchema = z
   .object({

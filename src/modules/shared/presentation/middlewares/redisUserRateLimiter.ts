@@ -20,7 +20,7 @@ const RATE_LIMIT_SCRIPT = `
 `;
 
 export async function redisUserRateLimiter(req: Request, res: Response, next: NextFunction) {
-  if (!redisClient.isReady) {
+  if (process.env.DISABLE_RATE_LIMIT === 'true' || !redisClient.isReady) {
     return next();
   }
 

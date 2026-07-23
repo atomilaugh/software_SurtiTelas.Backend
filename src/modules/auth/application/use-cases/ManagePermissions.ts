@@ -71,6 +71,13 @@ export class ListRoles {
   }
 }
 
+export class GetRole {
+  constructor(private readonly repo: AuthRepository) {}
+  execute(id: string) {
+    return this.repo.getRole(id);
+  }
+}
+
 export class CreateRole {
   constructor(private readonly repo: AuthRepository) {}
   execute(nombre: string, descripcion?: string) {
@@ -88,6 +95,10 @@ export class UpdateRole {
 export class DeleteRole {
   constructor(private readonly repo: AuthRepository) {}
   execute(nombre: string) {
+    const roleName = nombre.startsWith('R-') ? nombre.slice(2) : nombre;
+    if (['ADMIN', 'ASESOR'].includes(roleName)) {
+      throw new Error('No se puede eliminar un rol protegido');
+    }
     return this.repo.deleteRole(nombre);
   }
 }

@@ -6,6 +6,15 @@ import { authUseCases } from '../../infrastructure/container/authContainer';
 import { LoginSchema, RegisterSchema, UserFiltersSchema, VerifyTwoFactorSchema, ForgotPasswordSchema, ResetPasswordSchema, ChangePasswordSchema, UpdateProfileSchema, GoogleTokenSchema, CreateUserSchema, UpdateUserStatusSchema, UpdateRoleStatusSchema } from '../validators/auth.validators';
 import { AssignPermissionSchema, CreatePermissionSchema, UpdatePermissionStatusSchema } from '../validators/permission.validators';
 import { ConflictError } from '../../../../shared/domain/errors';
+import { eventBus } from '../../../../shared/infrastructure/eventBus';
+import {
+  AuthLoginEvent,
+  AuthLoginFailedEvent,
+  AuthLogoutEvent,
+  UserCreatedEvent,
+  UserUpdatedEvent,
+  UserDeletedEvent,
+} from '../../../../shared/application/events';
 
 const REFRESH_COOKIE_NAME = 'refreshToken';
 const REFRESH_COOKIE_PATH = '/api/v1/auth';
@@ -23,19 +32,59 @@ function setRefreshTokenCookie(res: Response, refreshToken: string): void {
 
 export const login = async (req: Request, res: Response) => {
   const { email, password } = parseDto(LoginSchema, req.body);
-  const result = await authUseCases.login.execute({ email, password });
-  if ('requiresTwoFactor' in result && result.requiresTwoFactor) {
-    return ok(res, { requiresTwoFactor: true, tempToken: result.tempToken, user: result.user }, 'Se requiere 2FA');
+  try {
+    const result = await authUseCases.login.execute({ email, password });
+    if ('requiresTwoFactor' in result && result.requiresTwoFactor) {
+      eventBus.publish(
+        new AuthLoginFailedEvent({
+          email,
+          reason: '2FA_required',
+          ip: req.ip,
+          userAgent: req.get('user-agent'),
+        }),
+        req.requestId
+      );
+      return ok(res, { requiresTwoFactor: true, tempToken: result.tempToken, user: result.user }, 'Se requiere 2FA');
+    }
+    const authResult = result as { accessToken: string; refreshToken: string; user: typeof result.user };
+    setRefreshTokenCookie(res, authResult.refreshToken);
+    eventBus.publish(
+      new AuthLoginEvent({
+        userId: authResult.user.id,
+        email: authResult.user.email,
+        ip: req.ip,
+        userAgent: req.get('user-agent'),
+      }),
+      req.requestId
+    );
+    return ok(res, { accessToken: authResult.accessToken, user: authResult.user }, 'Sesión iniciada');
+  } catch (error) {
+    eventBus.publish(
+      new AuthLoginFailedEvent({
+        email,
+        reason: error instanceof Error ? error.message : 'unknown',
+        ip: req.ip,
+        userAgent: req.get('user-agent'),
+      }),
+      req.requestId
+    );
+    throw error;
   }
-  const authResult = result as { accessToken: string; refreshToken: string; user: typeof result.user };
-  setRefreshTokenCookie(res, authResult.refreshToken);
-  return ok(res, { accessToken: authResult.accessToken, user: authResult.user }, 'Sesión iniciada');
 };
 
 export const register = async (req: Request, res: Response) => {
   const input = parseDto(RegisterSchema, req.body);
   const result = await authUseCases.register.execute(input);
   setRefreshTokenCookie(res, result.refreshToken);
+  eventBus.publish(
+    new UserCreatedEvent({
+      userId: result.user.id,
+      nombre: result.user.nombre,
+      email: result.user.email,
+      role: result.user.role,
+    }),
+    req.requestId
+  );
   return created(res, { accessToken: result.accessToken, user: result.user }, 'Usuario registrado');
 };
 
@@ -50,8 +99,13 @@ export const refresh = async (req: Request, res: Response) => {
 };
 
 export const logout = async (req: Request, res: Response) => {
-  await authUseCases.logout.execute(req.user!.id);
+  const userId = req.user!.id;
+  await authUseCases.logout.execute(userId);
   res.clearCookie(REFRESH_COOKIE_NAME, { httpOnly: true, sameSite: 'none', path: REFRESH_COOKIE_PATH });
+  eventBus.publish(
+    new AuthLogoutEvent({ userId, email: req.user!.email }),
+    req.requestId
+  );
   return ok(res, null, 'Sesión cerrada');
 };
 
@@ -70,6 +124,14 @@ export const me = async (req: Request, res: Response) => {
 export const updateProfile = async (req: Request, res: Response) => {
   const { nombre, telefono } = parseDto(UpdateProfileSchema, req.body);
   const user = await authUseCases.updateProfile.execute(req.user!.id, { nombre, telefono });
+  eventBus.publish(
+    new UserUpdatedEvent({
+      userId: user.id,
+      nombre: user.nombre,
+      cambios: { nombre, telefono },
+    }),
+    req.requestId
+  );
   return ok(res, user, 'Perfil actualizado');
 };
 
@@ -84,7 +146,7 @@ export const listUsers = async (req: Request, res: Response) => {
     { search: filters.search, role: filters.role, estado: filters.estado, sort: filters.sort, order: filters.order, cursor: filters.cursor },
     result.meta.nextCursor
   );
-  return ok(res, { data: result.data, meta });
+  return ok(res, { items: result.data, meta });
 };
 
 export const listPermissions = async (_req: Request, res: Response) => {
@@ -141,6 +203,14 @@ export const listRoles = async (_req: Request, res: Response) => {
   return ok(res, roles);
 };
 
+export const getRole = async (req: Request, res: Response) => {
+  const role = await authUseCases.getRole.execute(req.params.id);
+  if (!role) {
+    return res.status(404).json({ success: false, error: 'not_found', message: 'Rol no encontrado' });
+  }
+  return ok(res, role);
+};
+
 export const createRole = async (req: Request, res: Response) => {
   const { nombre, descripcion } = req.body as { nombre: string; descripcion?: string };
   const role = await authUseCases.createRole.execute(nombre, descripcion);
@@ -154,8 +224,14 @@ export const updateRole = async (req: Request, res: Response) => {
 };
 
 export const deleteRole = async (req: Request, res: Response) => {
-  await authUseCases.deleteRole.execute(req.params.id);
-  return noContent(res);
+  try {
+    await authUseCases.deleteRole.execute(req.params.id);
+    return noContent(res);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'No se pudo eliminar el rol';
+    const status = message.toLowerCase().includes('protegido') ? 409 : 400;
+    return res.status(status).json({ success: false, error: 'conflict', message });
+  }
 };
 
 export const enableTwoFactor = async (req: Request, res: Response) => {
@@ -201,6 +277,14 @@ export const createUser = async (req: Request, res: Response) => {
 export const updateUserStatus = async (req: Request, res: Response) => {
   const { estado } = parseDto(UpdateUserStatusSchema, req.body);
   const user = await authUseCases.updateUserStatus.execute(req.params.id, estado);
+  eventBus.publish(
+    new UserUpdatedEvent({
+      userId: user.id,
+      nombre: user.nombre,
+      cambios: { estado },
+    }),
+    req.requestId
+  );
   return ok(res, user, estado === 'ACTIVO' ? 'Usuario activado' : 'Usuario desactivado');
 };
 
@@ -212,7 +296,16 @@ export const updateUser = async (req: Request, res: Response) => {
 
 export const deleteUser = async (req: Request, res: Response) => {
   try {
-    await authUseCases.deleteUser.execute(req.params.id);
+    const id = req.params.id;
+    const user = await authUseCases.getProfile.execute(id);
+    await authUseCases.deleteUser.execute(id);
+    eventBus.publish(
+      new UserDeletedEvent({
+        userId: id,
+        nombre: user.nombre,
+      }),
+      req.requestId
+    );
     return noContent(res);
   } catch (error) {
     if (error instanceof ConflictError) {

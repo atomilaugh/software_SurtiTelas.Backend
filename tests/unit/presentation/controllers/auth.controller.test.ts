@@ -24,12 +24,21 @@ vi.mock('@/modules/auth/infrastructure/container/authContainer', () => ({
   },
 }));
 
-const mockReq = (overrides = {}) => ({ user: { id: 'user-1', role: 'ADMIN', permissions: ['*'] }, body: {}, query: {}, params: {}, ...overrides }) as unknown as Request;
+const mockReq = (overrides = {}) => ({
+  user: { id: 'user-1', role: 'ADMIN', permissions: ['*'] },
+  body: {},
+  query: {},
+  params: {},
+  cookies: {},
+  ...overrides,
+}) as unknown as Request;
 const mockRes = () => {
   const res: Partial<Response> = {
     status: vi.fn().mockReturnThis(),
     json: vi.fn().mockReturnThis(),
     send: vi.fn().mockReturnThis(),
+    cookie: vi.fn().mockReturnThis(),
+    clearCookie: vi.fn().mockReturnThis(),
   };
   return res as Response;
 };
@@ -55,15 +64,15 @@ describe('auth.controller', () => {
 
     await register(req, res);
 
-    expect(authUseCases.register.execute).toHaveBeenCalledWith({ nombre: 'Test', email: 'test@test.com', password: 'password', role: 'ADMIN', actor: { id: 'user-1', role: 'ADMIN', permissions: ['*'] } });
+    expect(authUseCases.register.execute).toHaveBeenCalledWith({ nombre: 'Test', email: 'test@test.com', password: 'password', role: 'ADMIN' });
     expect(res.status).toHaveBeenCalledWith(201);
   });
 
   it('refresh should call refresh use case', async () => {
-    const req = mockReq({ body: { refreshToken: 'refresh-token' } });
+    const req = mockReq({ cookies: { refreshToken: 'refresh-token' } });
     const res = mockRes();
     const { authUseCases } = await import('@/modules/auth/infrastructure/container/authContainer');
-    (authUseCases.refresh.execute as any).mockResolvedValue({ accessToken: 'new-token' });
+    (authUseCases.refresh.execute as any).mockResolvedValue({ accessToken: 'new-token', refreshToken: 'refresh-token', user: { id: '1' } });
 
     await refresh(req, res);
 

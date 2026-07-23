@@ -25,6 +25,27 @@ export class MarkNotificationAsRead {
   }
 }
 
+export class CreateNotification {
+  constructor(private readonly repo: NotificationRepository) {}
+  execute(input: { tipo: 'INFO' | 'WARNING' | 'SUCCESS' | 'DANGER'; titulo: string; mensaje: string; usuarioId?: string }) {
+    return this.repo.create(input);
+  }
+}
+
+export class UpdateNotification {
+  constructor(private readonly repo: NotificationRepository) {}
+  execute(id: string, changes: { titulo?: string; mensaje?: string; leida?: boolean }) {
+    return this.repo.update(id, changes);
+  }
+}
+
+export class DeleteNotification {
+  constructor(private readonly repo: NotificationRepository) {}
+  execute(id: string) {
+    return this.repo.delete(id);
+  }
+}
+
 export class NotificationSubscriber {
   constructor(private readonly repo: NotificationRepository) {}
 

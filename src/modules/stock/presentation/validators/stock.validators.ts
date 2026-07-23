@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { OptionalPhoneSchema, NitSchema, NonNegativeNumberSchema, PositiveIntegerSchema, PositiveNumberSchema } from '@/shared/presentation/validators';
+import { OptionalPhoneSchema, NitSchema, NonNegativeNumberSchema, PositiveIntegerSchema, PositiveNumberSchema } from '../../../../shared/presentation/validators';
 
 export const CreateSupplierSchema = z.object({
   nombre: z.string().min(1, 'El nombre es obligatorio'),

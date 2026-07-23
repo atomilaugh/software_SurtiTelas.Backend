@@ -1,12 +1,22 @@
 import { NotFoundError, ConflictError } from '../../../../shared/domain/errors';
 import type { AuthRepository } from '../../domain/repositories/AuthRepository';
+import { eventBus } from '../../../../shared/infrastructure/eventBus';
+import { UserUpdatedEvent, UserDeletedEvent } from '../../../../shared/application/events';
 
 export class UpdateUserStatus {
   constructor(private readonly repo: AuthRepository) {}
   async execute(id: string, estado: 'ACTIVO' | 'INACTIVO') {
     const existing = await this.repo.findById(id);
     if (!existing) throw new NotFoundError('Usuario no encontrado');
-    return this.repo.updateStatus(id, estado);
+    const updated = await this.repo.updateStatus(id, estado);
+    eventBus.publish(
+      new UserUpdatedEvent({
+        userId: updated.id,
+        nombre: updated.nombre,
+        cambios: { estado },
+      })
+    );
+    return updated;
   }
 }
 
@@ -26,5 +36,11 @@ export class DeleteUser {
     }
 
     await this.repo.delete(id);
+    eventBus.publish(
+      new UserDeletedEvent({
+        userId: existing.id,
+        nombre: existing.nombre,
+      })
+    );
   }
 }

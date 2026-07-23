@@ -3,6 +3,7 @@ import { PrismaCustomerRepository } from '../repositories/PrismaCustomerReposito
 import {
   AssignAsesor,
   CreateCustomer,
+  DeleteCustomer,
   GetCustomerById,
   GetCustomers,
   UpdateCustomer,
@@ -18,4 +19,5 @@ export const customerUseCases = {
   updateCustomer: new UpdateCustomer(customerRepository),
   assignAsesor: new AssignAsesor(customerRepository),
   updateCupo: new UpdateCupo(customerRepository),
+  deleteCustomer: new DeleteCustomer(customerRepository),
 };

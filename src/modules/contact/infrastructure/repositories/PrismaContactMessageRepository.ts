@@ -12,6 +12,10 @@ const toContactMessage = (row: Prisma.ContactMessageGetPayload<object>) => ({
   mensaje: row.mensaje,
   leida: row.leida,
   respondida: row.respondida,
+  respuesta: row.respuesta ?? undefined,
+  respondidoPor: row.respondidoPor ?? undefined,
+  respondidoEn: row.respondidoEn ?? undefined,
+  estado: row.estado,
   createdAt: row.createdAt,
   updatedAt: row.updatedAt,
   deletedAt: row.deletedAt ?? undefined,
@@ -60,6 +64,52 @@ export class PrismaContactMessageRepository implements ContactMessageRepository 
     const row = await this.prisma.contactMessage.update({
       where: { id },
       data: { leida: true },
+    });
+    return new ContactMessage(toContactMessage(row));
+  }
+
+  async update(id: string, changes: Partial<ContactMessage>): Promise<ContactMessage> {
+    const existing = await this.getById(id);
+    if (!existing) throw new NotFoundError('Mensaje de contacto no encontrado');
+
+    const row = await this.prisma.contactMessage.update({
+      where: { id },
+      data: {
+        ...(changes.estado && { estado: changes.estado }),
+        ...(changes.respuesta && { respuesta: changes.respuesta }),
+        ...(changes.respondidoPor && { respondidoPor: changes.respondidoPor }),
+        ...(changes.respondidoEn && { respondidoEn: changes.respondidoEn }),
+      },
+    });
+    return new ContactMessage(toContactMessage(row));
+  }
+
+  async reply(id: string, respuesta: string, respondidoPor: string): Promise<ContactMessage> {
+    const existing = await this.getById(id);
+    if (!existing) throw new NotFoundError('Mensaje de contacto no encontrado');
+
+    const ahora = new Date();
+    const row = await this.prisma.contactMessage.update({
+      where: { id },
+      data: {
+        leida: true,
+        respondida: true,
+        respuesta,
+        respondidoPor,
+        respondidoEn: ahora,
+        estado: 'RESPONDIDO',
+      },
+    });
+    return new ContactMessage(toContactMessage(row));
+  }
+
+  async close(id: string): Promise<ContactMessage> {
+    const existing = await this.getById(id);
+    if (!existing) throw new NotFoundError('Mensaje de contacto no encontrado');
+
+    const row = await this.prisma.contactMessage.update({
+      where: { id },
+      data: { estado: 'CERRADO' },
     });
     return new ContactMessage(toContactMessage(row));
   }

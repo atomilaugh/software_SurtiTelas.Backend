@@ -21,7 +21,7 @@ export const listControlPrendas = async (req: Request, res: Response) => {
     { produccionId: filters.produccionId, etapa: filters.etapa, estado: filters.estado, sort: filters.sort, order: filters.order, cursor: filters.cursor },
     result.meta.nextCursor
   );
-  return ok(res, { data: result.data, meta });
+  return ok(res, { items: result.data, meta });
 };
 
 export const getControlPrenda = async (req: Request, res: Response) => {

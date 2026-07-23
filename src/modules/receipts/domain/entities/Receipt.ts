@@ -8,6 +8,7 @@ export interface ReceiptData {
   notas?: string;
   emitidoPor?: string;
   emitidoAt: string;
+  estado: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -22,6 +23,7 @@ export class Receipt {
   readonly notas?: string;
   readonly emitidoPor?: string;
   readonly emitidoAt: string;
+  readonly estado: string;
   readonly createdAt: string;
   readonly updatedAt: string;
 
@@ -35,6 +37,7 @@ export class Receipt {
     this.notas = data.notas;
     this.emitidoPor = data.emitidoPor;
     this.emitidoAt = data.emitidoAt;
+    this.estado = data.estado;
     this.createdAt = data.createdAt;
     this.updatedAt = data.updatedAt;
   }

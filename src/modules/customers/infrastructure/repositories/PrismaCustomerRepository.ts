@@ -156,4 +156,10 @@ export class PrismaCustomerRepository implements CustomerRepository {
     });
     return new Customer(toCustomerData(row));
   }
+
+  async delete(id: string): Promise<void> {
+    const existing = await this.getById(id);
+    if (!existing) throw new NotFoundError('Cliente no encontrado');
+    await this.prisma.customer.update({ where: { id }, data: { deletedAt: new Date() } });
+  }
 }

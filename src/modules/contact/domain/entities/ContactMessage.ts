@@ -7,6 +7,10 @@ export interface ContactMessageData {
   mensaje: string;
   leida: boolean;
   respondida: boolean;
+  respuesta?: string;
+  respondidoPor?: string;
+  respondidoEn?: Date;
+  estado?: string;
   createdAt?: Date;
   updatedAt?: Date;
   deletedAt?: Date;
@@ -21,6 +25,10 @@ export class ContactMessage {
   readonly mensaje: string;
   readonly leida: boolean;
   readonly respondida: boolean;
+  readonly respuesta?: string;
+  readonly respondidoPor?: string;
+  readonly respondidoEn?: Date;
+  readonly estado: string;
   readonly createdAt?: Date;
   readonly updatedAt?: Date;
   readonly deletedAt?: Date;
@@ -35,6 +43,10 @@ export class ContactMessage {
     this.mensaje = data.mensaje;
     this.leida = data.leida;
     this.respondida = data.respondida;
+    this.respuesta = data.respuesta;
+    this.respondidoPor = data.respondidoPor;
+    this.respondidoEn = data.respondidoEn;
+    this.estado = data.estado ?? 'NUEVO';
     this.createdAt = data.createdAt;
     this.updatedAt = data.updatedAt;
     this.deletedAt = data.deletedAt;
@@ -50,5 +62,25 @@ export class ContactMessage {
   markAsRead(): ContactMessage {
     if (this.leida) return this;
     return new ContactMessage({ ...this, leida: true });
+  }
+
+  reply(respuesta: string, respondidoPor: string): ContactMessage {
+    const now = new Date();
+    return new ContactMessage({
+      ...this,
+      leida: true,
+      respondida: true,
+      respuesta,
+      respondidoPor,
+      respondidoEn: now,
+      estado: 'RESPONDIDO',
+    });
+  }
+
+  close(): ContactMessage {
+    return new ContactMessage({
+      ...this,
+      estado: 'CERRADO',
+    });
   }
 }

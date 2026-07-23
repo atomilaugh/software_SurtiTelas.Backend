@@ -23,7 +23,7 @@ export const listReturns = async (req: Request, res: Response) => {
     { estado: filters.estado },
     result.meta.nextCursor
   );
-  return ok(res, { data: result.data, meta });
+  return ok(res, { items: result.data, meta });
 };
 
 export const getReturn = async (req: Request, res: Response) => {

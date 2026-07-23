@@ -10,6 +10,15 @@ export const CreateAuditLogSchema = z.object({
   metadata: z.record(z.string(), z.unknown()).optional(),
 });
 
+export const UpdateAuditLogSchema = z.object({
+  accion: z.string().min(1).optional(),
+  modulo: z.string().min(1).optional(),
+  referenciaId: z.string().optional(),
+  ip: z.string().optional(),
+  userAgent: z.string().optional(),
+  metadata: z.record(z.string(), z.unknown()).optional(),
+});
+
 export const AuditLogFiltersSchema = z.object({
   usuarioId: z.string().optional(),
   modulo: z.string().optional(),

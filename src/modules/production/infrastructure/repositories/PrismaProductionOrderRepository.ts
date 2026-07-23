@@ -125,18 +125,22 @@ export class PrismaProductionOrderRepository implements ProductionOrderRepositor
     const existing = await this.getById(id);
     if (!existing) throw new NotFoundError('Orden de producción no encontrada');
 
+    const data: Record<string, unknown> = {};
+    if (changes.operarioId !== undefined) data.operarioId = changes.operarioId;
+    if (changes.tallerId !== undefined) data.tallerId = changes.tallerId;
+    if (changes.avance !== undefined) data.avance = changes.avance;
+    if (changes.estado !== undefined) data.estado = productionStatusToDb(changes.estado);
+    if (changes.tela !== undefined) data.tela = changes.tela;
+    if (changes.colores !== undefined) data.colores = changes.colores;
+    if (changes.curvaTallas !== undefined) data.curvaTallas = changes.curvaTallas;
+    if (changes.notasTecnicas !== undefined) data.notasTecnicas = changes.notasTecnicas;
+    if (changes.referencia !== undefined) data.referencia = changes.referencia;
+    if (changes.cantidad !== undefined) data.cantidad = changes.cantidad;
+    if (changes.fechaEstimada !== undefined) data.fechaEstimada = new Date(changes.fechaEstimada);
+
     const row = await this.prisma.productionOrder.update({
       where: { id },
-      data: {
-        operarioId: changes.operarioId,
-        tallerId: changes.tallerId,
-        avance: changes.avance,
-        estado: changes.estado ? productionStatusToDb(changes.estado) : undefined,
-        tela: changes.tela,
-        colores: changes.colores,
-        curvaTallas: changes.curvaTallas,
-        notasTecnicas: changes.notasTecnicas,
-      },
+      data,
       include,
     });
     return new ProductionOrder(toProductionOrderData(row));

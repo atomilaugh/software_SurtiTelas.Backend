@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { OptionalPhoneSchema } from '@/shared/presentation/validators';
+import { OptionalPhoneSchema } from '../../../../shared/presentation/validators';
 
 export const DeliveryStatusEnum = z.enum(['ASIGNADO', 'EN_RUTA', 'ENTREGADO', 'FALLIDO']);
 

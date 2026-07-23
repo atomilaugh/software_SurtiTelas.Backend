@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { PositiveNumberSchema, PercentageSchema } from '@/shared/presentation/validators';
+import { PositiveNumberSchema, PercentageSchema } from '../../../../shared/presentation/validators';
 
 export const CommissionFiltersSchema = z.object({
   asesorId: z.string().optional(),

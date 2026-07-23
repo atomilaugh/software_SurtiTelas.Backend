@@ -14,7 +14,6 @@ import { customerRouter } from '../modules/customers/presentation/routes/custome
 import { orderRouter } from '../modules/orders/presentation/routes/order.routes';
 import { stockRouter } from '../modules/stock/presentation/routes/stock.routes';
 import { productionRouter } from '../modules/production/presentation/routes/production.routes';
-import { controlPrendaRouter } from '../modules/control-prendas/presentation/routes/controlPrenda.routes';
 import { notificationRouter } from '../modules/notifications/presentation/routes/notification.routes';
 import { alertRouter } from '../modules/alerts/presentation/routes/alert.routes';
 import { webhookRouter } from '../modules/webhooks/presentation/routes/webhook.routes';
@@ -37,6 +36,7 @@ import { idempotency } from '../modules/shared/presentation/middlewares/idempote
 import { setupSwagger } from './swagger';
 import { logger } from '../shared/infrastructure/logger';
 import { getHealthStatus } from '../shared/infrastructure/healthCheck';
+import { registerAuditEventHandlers } from '../modules/audit/application/use-cases/AuditEventHandler';
 
 export function createApp(): Express {
   const app = express();
@@ -204,13 +204,14 @@ export function createApp(): Express {
   app.use('/api/v1/reports', reportRouter);
   app.use('/api/v1/returns', returnRouter);
 
+
+
   app.use('/api/v1/auth', authRouter);
   app.use('/api/v1/catalog', catalogRouter);
   app.use('/api/v1/customers', customerRouter);
   app.use('/api/v1/orders', orderRouter);
   app.use('/api/v1/stock', stockRouter);
   app.use('/api/v1/production', productionRouter);
-  app.use('/api/v1/production', controlPrendaRouter);
   app.use('/health', healthRouter);
   app.use('/api/v1/health', healthRouter);
 
@@ -223,6 +224,8 @@ export function createApp(): Express {
   });
 
   app.use(errorHandler);
+
+  registerAuditEventHandlers();
 
   return app;
 }

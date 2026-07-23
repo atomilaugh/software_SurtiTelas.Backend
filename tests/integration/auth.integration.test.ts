@@ -22,7 +22,9 @@ describe('Auth Integration', () => {
     expect(response.status).toBe(200);
     expect(response.body.success).toBe(true);
     expect(response.body.data.accessToken).toBeDefined();
-    expect(response.body.data.refreshToken).toBeDefined();
+    expect(response.headers['set-cookie']).toBeDefined();
+    const cookies = response.headers['set-cookie'] as string[];
+    expect(cookies.some(c => c.startsWith('refreshToken='))).toBe(true);
     expect(response.body.data.user.email).toBe('admin@surtitelas.com');
     expect(response.body.data.user.role).toBe('ADMIN');
   });
@@ -49,8 +51,8 @@ describe('Auth Integration', () => {
 
     expect(response.status).toBe(200);
     expect(response.body.success).toBe(true);
-    expect(response.body.data.data).toBeDefined();
-    expect(Array.isArray(response.body.data.data)).toBe(true);
+    expect(response.body.data.items).toBeDefined();
+    expect(Array.isArray(response.body.data.items)).toBe(true);
     expect(response.body.data.meta).toBeDefined();
   });
 

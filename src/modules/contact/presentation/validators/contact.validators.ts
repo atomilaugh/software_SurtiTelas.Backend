@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { OptionalPhoneSchema } from '@/shared/presentation/validators';
+import { OptionalPhoneSchema } from '../../../../shared/presentation/validators';
 
 export const CreateContactSchema = z.object({
   nombre: z.string(),

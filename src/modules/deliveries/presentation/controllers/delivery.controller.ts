@@ -14,6 +14,9 @@ import { DeliveryStatusEnum } from '../validators/delivery.validators';
 
 export const listDeliveries = async (req: Request, res: Response) => {
   const filters = parseDto(DeliveryFiltersSchema, req.query);
+  if (req.user?.role === 'DOMICILIARIO') {
+    filters.domiciliarioId = req.user.id;
+  }
   const result = await deliveriesUseCases.listDeliveries.execute(filters);
   const meta = buildPaginationMeta(
     result.meta.total,
@@ -23,7 +26,7 @@ export const listDeliveries = async (req: Request, res: Response) => {
     { estado: filters.estado, domiciliarioId: filters.domiciliarioId },
     result.meta.nextCursor
   );
-  return ok(res, { data: result.data, meta });
+  return ok(res, { items: result.data, meta });
 };
 
 export const getDelivery = async (req: Request, res: Response) => {

@@ -37,8 +37,8 @@ describe('Customers Integration', () => {
 
     expect(response.status).toBe(200);
     expect(response.body.success).toBe(true);
-    expect(response.body.data.data).toBeDefined();
-    expect(Array.isArray(response.body.data.data)).toBe(true);
+    expect(response.body.data.items).toBeDefined();
+    expect(Array.isArray(response.body.data.items)).toBe(true);
     expect(response.body.data.meta).toBeDefined();
   });
 
@@ -54,7 +54,7 @@ describe('Customers Integration', () => {
       .set('Authorization', `Bearer ${token}`)
       .query({ page: 1, limit: 1 });
 
-    const customerId = listResponse.body.data.data[0]?.id;
+    const customerId = listResponse.body.data.items[0]?.id;
     if (!customerId || !asesorId) {
       expect(true).toBe(true);
       return;

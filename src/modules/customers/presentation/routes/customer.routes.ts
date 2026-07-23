@@ -13,3 +13,4 @@ customerRouter.post('/', requirePermission('customers:create'), asyncHandler(con
 customerRouter.patch('/:id', requirePermission('customers:update'), asyncHandler(controller.updateCustomer));
 customerRouter.post('/:id/asesor', requirePermission('customers:update'), asyncHandler(controller.assignAsesor));
 customerRouter.patch('/:id/cupo', requirePermission('customers:update'), asyncHandler(controller.updateCupo));
+customerRouter.delete('/:id', requirePermission('customers:delete'), asyncHandler(controller.deleteCustomer));

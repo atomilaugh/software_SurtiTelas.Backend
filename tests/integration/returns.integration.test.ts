@@ -20,15 +20,24 @@ describe('Returns Integration', () => {
 
     expect(res.status).toBe(200);
     expect(res.body.success).toBe(true);
-    expect(Array.isArray(res.body.data.data)).toBe(true);
+    expect(res.body.data.items).toBeDefined();
+    expect(Array.isArray(res.body.data.items)).toBe(true);
     expect(res.body.data.meta).toBeDefined();
   });
 
   it('should create, get, update status and delete a return', async () => {
+    const ordersRes = await request(app)
+      .get('/api/v1/orders')
+      .set('Authorization', `Bearer ${token}`)
+      .query({ page: 1, limit: 1 });
+    const orderId = ordersRes.body.data?.items?.[0]?.id;
+    expect(orderId).toBeDefined();
+
     const createRes = await request(app)
       .post('/api/v1/returns')
       .set('Authorization', `Bearer ${token}`)
       .send({
+        orderId,
         prenda: 'Camiseta de prueba',
         referencia: 'REF-001',
         motivo: 'Cambio de talla',

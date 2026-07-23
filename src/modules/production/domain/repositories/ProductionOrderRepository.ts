@@ -19,6 +19,9 @@ export interface CreateProductionOrderInput {
 export interface UpdateProductionOrderInput {
   operarioId?: string;
   tallerId?: string;
+  referencia?: string;
+  cantidad?: number;
+  fechaEstimada?: Date | string;
   avance?: number;
   estado?: ProductionStatus;
   tela?: string;

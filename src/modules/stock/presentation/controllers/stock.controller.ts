@@ -25,7 +25,7 @@ export const listSuppliers = async (req: Request, res: Response) => {
     { search: filters.search, estado: filters.estado, sort: filters.sort, order: filters.order, cursor: filters.cursor },
     result.meta.nextCursor
   );
-  return ok(res, { data: result.data, meta });
+  return ok(res, { items: result.data, meta });
 };
 
 export const createSupplier = async (req: Request, res: Response) => {
@@ -64,7 +64,7 @@ export const listRawMaterials = async (req: Request, res: Response) => {
     { search: filters.search, proveedorId: filters.proveedorId, necesitaReposicion: String(filters.necesitaReposicion), sort: filters.sort, order: filters.order, cursor: filters.cursor },
     result.meta.nextCursor
   );
-  return ok(res, { data: result.data, meta });
+  return ok(res, { items: result.data, meta });
 };
 
 export const createRawMaterial = async (req: Request, res: Response) => {
@@ -102,7 +102,7 @@ export const listMovements = async (req: Request, res: Response) => {
     { tipo: filters.tipo, rawMaterialId: filters.rawMaterialId, usuarioId: filters.usuarioId, desde: filters.desde, hasta: filters.hasta, sort: filters.sort, order: filters.order, cursor: filters.cursor },
     result.meta.nextCursor
   );
-  return ok(res, { data: result.data, meta });
+  return ok(res, { items: result.data, meta });
 };
 
 export const getStockAlerts = async (req: Request, res: Response) => {
@@ -116,5 +116,5 @@ export const getStockAlerts = async (req: Request, res: Response) => {
     { search: filters.search, proveedorId: filters.proveedorId, necesitaReposicion: String(filters.necesitaReposicion), sort: filters.sort, order: filters.order, cursor: filters.cursor },
     result.meta.nextCursor
   );
-  return ok(res, { data: result.data, meta });
+  return ok(res, { items: result.data, meta });
 };

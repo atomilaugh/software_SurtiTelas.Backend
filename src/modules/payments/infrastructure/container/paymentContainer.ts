@@ -34,9 +34,25 @@ export class UpdatePaymentStatus {
   }
 }
 
+export class UpdatePayment {
+  constructor(private repo: PaymentRepository) {}
+  async execute(id: string, changes: { amount?: number; method?: PaymentMethod; reference?: string; notes?: string }) {
+    return this.repo.update(id, changes);
+  }
+}
+
+export class DeletePayment {
+  constructor(private repo: PaymentRepository) {}
+  async execute(id: string) {
+    return this.repo.delete(id);
+  }
+}
+
 export const paymentUseCases = {
   listPayments: new ListPayments(repository),
   getPaymentById: new GetPaymentById(repository),
   createPayment: new CreatePayment(repository),
   updatePaymentStatus: new UpdatePaymentStatus(repository),
+  updatePayment: new UpdatePayment(repository),
+  deletePayment: new DeletePayment(repository),
 };

@@ -23,7 +23,19 @@ export interface CreateAuditLogInput {
   metadata?: unknown;
 }
 
+export interface UpdateAuditLogInput {
+  accion?: string;
+  modulo?: string;
+  referenciaId?: string | null;
+  ip?: string | null;
+  userAgent?: string | null;
+  metadata?: unknown;
+}
+
 export interface AuditLogRepository {
   list(filters?: AuditLogFilters): Promise<{ data: AuditLog[]; meta: { total: number; page?: number; limit: number; nextCursor?: string } }>;
   create(data: CreateAuditLogInput): Promise<AuditLog>;
+  getById(id: string): Promise<AuditLog | null>;
+  update(id: string, data: UpdateAuditLogInput): Promise<AuditLog>;
+  delete(id: string): Promise<void>;
 }

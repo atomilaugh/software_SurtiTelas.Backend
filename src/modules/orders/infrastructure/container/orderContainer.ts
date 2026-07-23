@@ -12,6 +12,7 @@ import {
   UpdateOrderFull,
   UpdateOrderStatus,
 } from '../../application/use-cases/OrderUseCases';
+import { GetDashboardMetrics } from '../../application/use-cases/DashboardMetrics';
 
 const orderRepository = new PrismaOrderRepository(prisma);
 const customerRepository = new PrismaCustomerRepository(prisma);
@@ -25,6 +26,7 @@ export const orderUseCases = {
   updateOrderFull: new UpdateOrderFull(orderRepository),
   deleteOrder: new DeleteOrder(orderRepository),
   assignDomiciliario: new AssignDomiciliario(orderRepository),
+  getDashboardMetrics: new GetDashboardMetrics(prisma),
 };
 
 export { eventBus };

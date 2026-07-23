@@ -5,6 +5,8 @@ import type { AuthRepository } from '../../domain/repositories/AuthRepository';
 import type { PasswordHasher } from '../../domain/services/PasswordHasher';
 import type { TokenService } from '../../domain/services/TokenService';
 import type { AuthResult } from './LoginUser';
+import { eventBus } from '../../../../shared/infrastructure/eventBus';
+import { UserCreatedEvent } from '../../../../shared/application/events';
 
 export class RegisterUser {
   constructor(
@@ -49,6 +51,15 @@ export class RegisterUser {
     const refreshToken = this.tokens.signRefreshToken(authUser);
     const hashedRefresh = await this.hasher.hash(refreshToken);
     await this.repo.updateRefreshToken(user.id, hashedRefresh);
+
+    eventBus.publish(
+      new UserCreatedEvent({
+        userId: authUser.id,
+        nombre: authUser.nombre,
+        email: authUser.email,
+        role: authUser.role,
+      })
+    );
 
     return { accessToken, refreshToken, user: authUser };
   }

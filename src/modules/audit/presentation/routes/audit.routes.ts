@@ -11,3 +11,6 @@ auditRouter.use(authenticate);
 auditRouter.get('/', requirePermission('auth:manage'), asyncHandler(controller.listAuditLogs));
 auditRouter.get('/logs', requirePermission('auth:manage'), asyncHandler(controller.listAuditLogs));
 auditRouter.post('/', sensitiveUserRateLimiter, asyncHandler(controller.createAuditLog));
+auditRouter.get('/:id', requirePermission('auth:manage'), asyncHandler(controller.getAuditLog));
+auditRouter.patch('/:id', requirePermission('auth:manage'), asyncHandler(controller.updateAuditLog));
+auditRouter.delete('/:id', requirePermission('auth:manage'), sensitiveUserRateLimiter, asyncHandler(controller.deleteAuditLog));

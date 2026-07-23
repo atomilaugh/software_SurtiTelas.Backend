@@ -22,7 +22,7 @@ export const listProducts = async (req: Request, res: Response) => {
     { search: filters.search, categoriaId: filters.categoriaId, publicado: String(filters.publicado), destacado: String(filters.destacado), sort: filters.sort, order: filters.order, cursor: filters.cursor },
     result.meta.nextCursor
   );
-  return ok(res, { data: result.data, meta });
+  return ok(res, { items: result.data, meta });
 };
 
 export const getProduct = async (req: Request, res: Response) => {
@@ -75,7 +75,7 @@ export const createCategory = async (req: Request, res: Response) => {
   return created(res, category, 'Categoría creada');
 };
 
-export const uploadProductImage = async (req: Request, res: Response) => {
+export const uploadProductImage = async (req: Request & { file?: Express.Multer.File }, res: Response) => {
   const file = req.file;
   if (!file) {
     return res.status(400).json({ success: false, error: 'bad_request', message: 'Archivo requerido' });

@@ -1,5 +1,5 @@
 import { Request, Response } from 'express';
-import { ok, created } from '../../../../shared/presentation/http/HttpResponse';
+import { ok, created, noContent } from '../../../../shared/presentation/http/HttpResponse';
 import { buildHateoasLinks, buildPaginationMeta } from '../../../../shared/presentation/http/PaginatedResponse';
 import { parseDto } from '../../../../shared/presentation/http/validate';
 import { customerUseCases } from '../../infrastructure/container/customerContainer';
@@ -22,7 +22,7 @@ export const listCustomers = async (req: Request, res: Response) => {
     { search: filters.search, asesorId: filters.asesorId, estado: filters.estado, sort: filters.sort, order: filters.order, cursor: filters.cursor },
     result.meta.nextCursor
   );
-  return ok(res, { data: result.data, meta });
+  return ok(res, { items: result.data, meta });
 };
 
 export const getCustomer = async (req: Request, res: Response) => {
@@ -53,4 +53,9 @@ export const updateCupo = async (req: Request, res: Response) => {
   const { cupoTotal, cupoUsado } = parseDto(UpdateCupoSchema, req.body);
   const customer = await customerUseCases.updateCupo.execute(req.params.id, cupoTotal, cupoUsado);
   return ok(res, customer, 'Cupo actualizado');
+};
+
+export const deleteCustomer = async (req: Request, res: Response) => {
+  await customerUseCases.deleteCustomer.execute(req.params.id);
+  return noContent(res);
 };

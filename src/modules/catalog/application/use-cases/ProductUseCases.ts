@@ -5,11 +5,20 @@ import type {
   ProductRepository,
   UpdateProductInput,
 } from '../../domain/repositories/ProductRepository';
+import { eventBus } from '../../../../shared/infrastructure/eventBus';
+import { ProductCreatedEvent, ProductUpdatedEvent, ProductDeletedEvent } from '../../../../shared/application/events';
 
 export class CreateProduct {
   constructor(private readonly repo: ProductRepository) {}
-  execute(input: CreateProductInput) {
-    return this.repo.create(input);
+  async execute(input: CreateProductInput) {
+    const product = await this.repo.create(input);
+    eventBus.publish(
+      new ProductCreatedEvent({
+        productId: product.id ?? product.ref,
+        nombre: product.nombre,
+      })
+    );
+    return product;
   }
 }
 
@@ -31,15 +40,32 @@ export class GetProductByRef {
 
 export class UpdateProduct {
   constructor(private readonly repo: ProductRepository) {}
-  execute(ref: string, changes: UpdateProductInput) {
-    return this.repo.update(ref, changes);
+  async execute(ref: string, changes: UpdateProductInput) {
+    const product = await this.repo.update(ref, changes);
+    eventBus.publish(
+      new ProductUpdatedEvent({
+        productId: product.id ?? product.ref,
+        nombre: product.nombre,
+        cambios: changes,
+      })
+    );
+    return product;
   }
 }
 
 export class DeleteProduct {
   constructor(private readonly repo: ProductRepository) {}
-  execute(ref: string) {
-    return this.repo.delete(ref);
+  async execute(ref: string) {
+    const product = await this.repo.getByRef(ref);
+    await this.repo.delete(ref);
+    if (product) {
+      eventBus.publish(
+        new ProductDeletedEvent({
+          productId: product.id ?? product.ref,
+          nombre: product.nombre,
+        })
+      );
+    }
   }
 }
 

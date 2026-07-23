@@ -17,7 +17,7 @@ export const listAlerts = async (req: Request, res: Response) => {
     { estado: filters.estado, modulo: filters.modulo, prioridad: filters.prioridad, leida: String(filters.leida), sort: filters.sort, order: filters.order, cursor: filters.cursor },
     result.meta.nextCursor
   );
-  return ok(res, { data: result.data, meta });
+  return ok(res, { items: result.data, meta });
 };
 
 export const getAlert = async (req: Request, res: Response) => {

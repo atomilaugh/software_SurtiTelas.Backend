@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { PositiveIntegerSchema, NonNegativeIntegerSchema } from '@/shared/presentation/validators';
+import { PositiveIntegerSchema, NonNegativeIntegerSchema } from '../../../../shared/presentation/validators';
 
 export const CreateControlPrendaSchema = z.object({
   produccionId: z.string().min(1, 'La producción es obligatoria'),

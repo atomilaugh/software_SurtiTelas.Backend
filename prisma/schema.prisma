@@ -135,9 +135,12 @@ model User {
   controlPrendasRevisadas ControlPrenda[] @relation("ControlPrendaRevisadoPor")
   auditLogs             AuditLog[]  @relation("AuditLogUsuario")
   domiciliarioDeliveries Delivery[]  @relation("DomiciliarioDeliveries")
-  createdAt             DateTime    @default(now())
-  updatedAt             DateTime    @updatedAt
-  deletedAt             DateTime?   @map("deleted_at")
+  clientConversations    Conversation[] @relation("ClientConversations")
+  advisorConversations   Conversation[] @relation("AdvisorConversations")
+  sentMessages           Message[]
+  createdAt              DateTime    @default(now())
+  updatedAt              DateTime    @updatedAt
+  deletedAt              DateTime?   @map("deleted_at")
 
   @@index([role])
   @@index([deletedAt])
@@ -481,11 +484,13 @@ model Receipt {
   notas       String?
   emitidoPor String?
   emitidoAt  DateTime  @default(now()) @map("emitido_at")
+  estado     String    @default("BORRADOR")
   createdAt  DateTime  @default(now())
   updatedAt  DateTime  @updatedAt
   deletedAt  DateTime? @map("deleted_at")
   @@index([customerId])
   @@index([orderId])
+  @@index([estado])
   @@index([deletedAt])
   @@map("receipts")
 }
@@ -544,18 +549,23 @@ model CmsPage {
 
 // ------------- Contacto -------------
 model ContactMessage {
-  id         String    @id @default(cuid())
-  nombre     String
-  email      String
-  telefono   String?
-  asunto     String
-  mensaje    String
-  leida      Boolean   @default(false)
-  respondida Boolean   @default(false)
-  createdAt  DateTime  @default(now())
-  updatedAt  DateTime  @updatedAt
-  deletedAt  DateTime? @map("deleted_at")
+  id            String    @id @default(cuid())
+  nombre        String
+  email         String
+  telefono      String?
+  asunto        String
+  mensaje       String
+  leida         Boolean   @default(false)
+  respondida    Boolean   @default(false)
+  respuesta     String?
+  respondidoPor String?   @map("respondido_por")
+  respondidoEn  DateTime? @map("respondido_en")
+  estado        String    @default("NUEVO")
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  deletedAt     DateTime? @map("deleted_at")
   @@index([leida])
+  @@index([estado])
   @@index([deletedAt])
   @@map("contact_messages")
 }
@@ -676,5 +686,48 @@ model Return {
   @@index([orderId])
   @@index([deletedAt])
   @@map("returns")
+}
+
+// ------------- Chat -------------
+model Conversation {
+  id        String   @id @default(cuid())
+  clientId  String   @map("client_id")
+  advisorId String?  @map("advisor_id")
+  status    String   @default("OPEN")
+  subject   String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  deletedAt DateTime? @map("deleted_at")
+
+  client  User    @relation("ClientConversations", fields: [clientId], references: [id])
+  advisor User?   @relation("AdvisorConversations", fields: [advisorId], references: [id])
+  messages Message[]
+
+  @@index([clientId])
+  @@index([advisorId])
+  @@index([status])
+  @@index([createdAt])
+  @@index([deletedAt])
+  @@map("conversations")
+}
+
+model Message {
+  id             String   @id @default(cuid())
+  conversationId String   @map("conversation_id")
+  senderId       String   @map("sender_id")
+  content        String
+  read           Boolean  @default(false)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  deletedAt      DateTime? @map("deleted_at")
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  sender       User          @relation(fields: [senderId], references: [id])
+
+  @@index([conversationId])
+  @@index([senderId])
+  @@index([createdAt])
+  @@index([deletedAt])
+  @@map("messages")
 }
 

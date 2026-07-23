@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { PositiveNumberSchema } from '@/shared/presentation/validators';
+import { PositiveNumberSchema } from '../../../../shared/presentation/validators';
 
 export const PaymentFiltersSchema = z.object({
   customerId: z.string().optional(),
@@ -19,4 +19,11 @@ export const CreatePaymentSchema = z.object({
 
 export const UpdatePaymentStatusSchema = z.object({
   status: z.enum(['PENDING', 'APPROVED', 'REJECTED', 'REFUNDED']),
+});
+
+export const UpdatePaymentSchema = z.object({
+  amount: PositiveNumberSchema.optional(),
+  method: z.enum(['CASH', 'TRANSFER', 'CARD', 'OTHER']).optional(),
+  reference: z.string().optional(),
+  notes: z.string().optional(),
 });

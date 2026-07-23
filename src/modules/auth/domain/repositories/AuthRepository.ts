@@ -61,6 +61,7 @@ export interface AuthRepository {
   assignPermissionToRole(role: Role, permissionId: string): Promise<void>;
   removePermissionFromRole(role: Role, permissionId: string): Promise<void>;
   listRoles(): Promise<RoleData[]>;
+  getRole(id: string): Promise<RoleData | null>;
   findRoleByName(name: string): Promise<RoleData | null>;
   createRole(name: string, description?: string): Promise<RoleData>;
   updateRole(name: string, description?: string): Promise<RoleData>;

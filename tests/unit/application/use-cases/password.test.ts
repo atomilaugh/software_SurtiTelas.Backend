@@ -13,6 +13,10 @@ const mockRepo = {
   updatePassword: vi.fn(),
 };
 
+const mockEmailService = {
+  sendPasswordReset: vi.fn(),
+};
+
 const mockHasher = {
   hash: vi.fn(),
   compare: vi.fn(),
@@ -24,14 +28,16 @@ beforeEach(() => {
 
 describe('ForgotPassword', () => {
   it('should set reset token for existing active user', async () => {
-    const useCase = new ForgotPassword(mockRepo as any);
+    const useCase = new ForgotPassword(mockRepo as any, mockEmailService as any);
     mockRepo.findByEmail.mockResolvedValue({ id: 'user-1', estado: 'ACTIVO' });
     mockRepo.setResetPasswordToken.mockResolvedValue(undefined);
+    mockEmailService.sendPasswordReset.mockResolvedValue(undefined);
 
     const result = await useCase.execute('test@test.com');
 
     expect(mockRepo.findByEmail).toHaveBeenCalledWith('test@test.com');
     expect(mockRepo.setResetPasswordToken).toHaveBeenCalledWith('user-1', expect.any(String), expect.any(Date));
+    expect(mockEmailService.sendPasswordReset).toHaveBeenCalledWith('test@test.com', expect.any(String));
     expect(result.message).toContain('Si el correo existe');
   });
 

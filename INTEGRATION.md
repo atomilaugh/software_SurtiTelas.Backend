@@ -75,9 +75,63 @@ npm run dev
 |----------|--------|--------------|
 | `/auth/login` | POST | Login con `admin@surtitelas.com` / `SurtiTelas2025*` |
 | `/auth/me` | GET | Devuelve `id`, `email`, `nombre`, `role`, `estado`, `createdAt` |
-| `/orders` | GET | Listado paginado `{ data, meta }`. `total` es `number` |
-| `/customers` | GET | Listado paginado `{ data, meta }` |
-| `/catalog/products` | GET | Listado paginado `{ data, meta }` |
+| `/orders` | GET | Listado paginado `{ success, data: { items: [...], meta } }`. `total` es `number` |
+| `/orders/me` | GET | Igual formato, scoped por cliente autenticado |
+| `/customers` | GET | Listado paginado `{ success, data: { items: [...], meta } }` |
+| `/deliveries` | GET | Listado paginado `{ success, data: { items: [...], meta } }` |
+| `/deliveries/:id/status` | PATCH | Actualiza estado delivery (`ASIGNADO`, `EN_RUTA`, `ENTREGADO`, `FALLIDO`) |
+| `/catalog/products` | GET | Listado paginado `{ success, data: { items: [...], meta } }` |
+| `/commissions` | GET | Listado paginado `{ success, data: { items: [...], meta } }` |
+| `/payments` | GET | Listado paginado `{ success, data: { items: [...], meta } }` |
+| `/payments` | POST | Crea pago/abono |
+| `/payments/:id/status` | PATCH | Actualiza estado pago |
+| `/receipts` | GET | Listado paginado `{ success, data: { items: [...], meta } }` |
+| `/receipts/me` | GET | Listado paginado scoped por cliente autenticado |
+| `/receipts/:id` | PATCH | Actualiza datos recibo |
+| `/receipts/:id/status` | PATCH | Actualiza estado recibo (`BORRADOR`, `ENVIADO`, `PAGADO`, `VENCIDO`, `CANCELADO`) |
+| `/contact` | GET | Listado `{ success, data: { items: [...], meta } }` |
+| `/contact/:id/reply` | POST | Responde mensaje (`respuesta`, `respondidoPor`, `estado=RESPONDIDO`) |
+| `/contact/:id/status` | PATCH | Cambia estado contacto (ej. `CERRADO`) |
+| `/stock/movements` | GET | Listado paginado `{ success, data: { items: [...], meta } }` |
+| `/stock/movements` | POST | Crea movimiento de inventario |
+
+### Envelope estándar
+
+**Éxito (listado):**
+```json
+{
+  "success": true,
+  "data": {
+    "items": [...],
+    "meta": {
+      "totalRecords": 100,
+      "page": 1,
+      "limit": 10,
+      "totalPages": 10,
+      "nextCursor": "..."
+    }
+  },
+  "message": "opcional"
+}
+```
+
+**Éxito (recurso individual):**
+```json
+{
+  "success": true,
+  "data": { ... },
+  "message": "opcional"
+}
+```
+
+**Error:**
+```json
+{
+  "success": false,
+  "error": "not_found",
+  "message": "Mensaje de error"
+}
+```
 
 > Usar Postman/Thunder Client o el frontend directamente. Si `npm run test` pasa en backend, los contratos base están OK.
 
